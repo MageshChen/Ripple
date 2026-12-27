@@ -1,0 +1,1889 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ripple</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: { sans: ['Inter', 'sans-serif'] }
+          }
+        }
+      };
+    }
+  </script>
+  <style>
+    /* Fallback dark styles in case CDN is slow or blocked */
+    body {
+      background-color: #020617;
+      color: #f1f5f9;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      margin: 0;
+    }
+    .hidden { display: none !important; }
+    .line-clamp-3 {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-in { animation: slideIn 0.2s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200 flex flex-col bg-slate-950 text-slate-100">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Add Media Modal (ViralPulse Manual Curation) -->
+  <div id="media-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700/80 shadow-2xl overflow-hidden animate-slide-in">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">+ Add ViralPulse Item</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Curate a viral book, movie, short film, AI tool, or build.</p>
+        </div>
+        <button id="close-media-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition" aria-label="Close modal">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="add-media-form" class="p-5 space-y-3.5 max-h-[80vh] overflow-y-auto">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Title *</label>
+          <input id="media-title" type="text" required placeholder="e.g. Title of the book, movie, short film, or tool" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-violet-500/60" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Category *</label>
+          <select id="media-category" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-slate-200 focus:outline-none focus:border-violet-500/60">
+            <option value="Books">Books</option>
+            <option value="Movies">Movies</option>
+            <option value="Short Films">Short Films</option>
+            <option value="AI Tools">AI Tools</option>
+            <option value="Builds">Builds</option>
+<option value="Reels &amp; Shorts">Reels &amp; Shorts</option>
+<option value="Videos">Videos</option>
+<option value="Audio">Audio</option>
+<option value="Webcomics">Webcomics</option>
+<option value="Interactive &amp; Games">Interactive &amp; Games</option>
+
+          </select>
+        </div>
+<div><label class="block text-xs font-semibold text-slate-300 mb-1">Genre</label><input id="media-genre" type="text" placeholder="e.g. Sci-Fi Thriller" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
+<div><label class="block text-xs font-semibold text-slate-300 mb-1">Creator / Year</label><input id="media-creator" type="text" placeholder="e.g. Author Name (2026)" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Summary (1–3 lines) *</label>
+          <textarea id="media-summary" required rows="2" placeholder="Briefly summarize what this is about..." class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-violet-500/60"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-amber-300 mb-1">Why It Went Viral *</label>
+          <textarea id="media-viral-reason" required rows="2" placeholder="Explain the hook, insight, or cultural shift that sparked sharing..." class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-amber-500/30 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500/60"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Source Link (Optional)</label>
+          <input id="media-link" type="url" placeholder="https://..." class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-violet-500/60" />
+        </div>
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" id="cancel-media-modal" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-violet-500 hover:bg-violet-400 text-white text-xs font-semibold transition shadow-lg shadow-violet-500/20">Save Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Random Pick Modal (Merged from viralpulse.html) -->
+  <div id="random-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-slate-900 border border-violet-500/40 shadow-2xl overflow-hidden animate-slide-in">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">🎲 Random Pick</h3>
+          <p class="text-xs text-slate-400 mt-0.5">A surprise item from your current ViralPulse list.</p>
+        </div>
+        <button id="close-random-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition" aria-label="Close modal">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="random-content" class="p-5 max-h-[75vh] overflow-y-auto"></div>
+      <div class="px-5 py-3.5 border-t border-slate-800 flex items-center justify-end gap-2">
+        <button id="reroll-random-btn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition">Pick Another</button>
+        <button id="done-random-btn" type="button" class="px-5 py-2 rounded-xl bg-violet-500 hover:bg-violet-400 text-white text-xs font-semibold transition">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/95 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand + Status Badge -->
+      <div class="flex items-center gap-3">
+        <div class="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/20 to-violet-500/20 border border-emerald-500/30 text-emerald-400 shrink-0">
+          <span id="header-pulse-ring" class="hidden absolute inline-flex h-full w-full animate-ping rounded-xl bg-emerald-400 opacity-15"></span>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="2"></circle>
+            <path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
+              Rip<span class="text-violet-400">ple</span>
+            </h1>
+            <span id="status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border bg-slate-800 text-slate-300 border-slate-700">
+              <span id="status-dot" class="h-2 w-2 rounded-full bg-slate-500"></span>
+              <span id="status-text">Ready</span>
+            </span>
+          </div>
+          <p id="last-updated-label" class="text-[11px] text-slate-400 mt-0.5">High-signal, English-only, standalone — Open Library Books + HN + Wikimedia</p>
+        </div>
+      </div>
+
+      <!-- Refresh Live CTA -->
+      <div class="flex items-center gap-2">
+        <button id="refresh-live-btn" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 disabled:cursor-not-allowed text-slate-950 font-semibold text-xs sm:text-sm transition shadow-lg shadow-emerald-500/20 active:scale-95">
+          <svg id="refresh-spinner" class="w-4 h-4 hidden animate-spin" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+          </svg>
+          <svg id="refresh-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span id="refresh-btn-label">Refresh Live</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 5-Tab Navigation Bar -->
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1 overflow-x-auto border-t border-slate-800/70">
+      <button type="button" data-tab="feed" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-emerald-400 text-emerald-400 whitespace-nowrap transition">
+        Live Feed <span id="tab-count-feed" class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-emerald-500/15 text-emerald-300">0</span>
+      </button>
+      <button type="button" data-tab="media" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
+        ViralPulse <span id="tab-count-media" class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-violet-500/15 text-violet-300">0</span>
+      </button>
+      <button type="button" data-tab="watchlist" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
+        Watchlist <span id="tab-count-watchlist" class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-slate-800 text-slate-300">0</span>
+      </button>
+      <button type="button" data-tab="saved" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
+        Saved <span id="tab-count-saved" class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-amber-500/15 text-amber-300">0</span>
+      </button>
+      <button type="button" data-tab="setup" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
+        Setup &amp; Export
+      </button>
+    </nav>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+
+    <!-- Error / Status Alert Banner -->
+    <div id="error-banner" class="hidden rounded-2xl bg-rose-500/10 border border-rose-500/35 px-4 py-3 flex items-start justify-between gap-3">
+      <div>
+        <h3 id="error-banner-title" class="text-xs sm:text-sm font-semibold text-rose-300">Feed Notice</h3>
+        <p id="error-banner-msg" class="text-xs text-rose-200/80 mt-0.5"></p>
+      </div>
+      <button id="close-error-banner" type="button" class="text-rose-300 hover:text-white text-xs px-1.5 py-0.5 rounded">✕</button>
+    </div>
+
+    <!-- ================= TAB 1: LIVE FEED ================= -->
+    <section id="panel-feed" class="tab-panel space-y-5">
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 sm:p-5 space-y-4">
+        <div>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">High-Signal Sources — Viral Now Default</span>
+          <div class="flex flex-wrap items-center gap-2 mt-2.5">
+            <button type="button" data-source-preset="viral-now" class="preset-chip px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 transition">
+              ⚡ Viral Now (Spikes)
+            </button>
+            <button type="button" data-source-preset="ai-viral" class="preset-chip px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-950 text-slate-300 border border-slate-800 transition">🤖 AI Viral Search</button>
+            <button type="button" data-source-preset="hn-top" class="preset-chip px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-950 text-slate-300 border border-slate-800 hover:border-orange-500/40 transition">
+              ▲ Hacker News Top (100+ pts)
+            </button>
+            <button type="button" data-source-preset="bbc-world" class="preset-chip px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-950 text-slate-300 border border-slate-800 hover:border-emerald-500/40 transition">
+              BBC World News
+            </button>
+            <button type="button" data-source-preset="techcrunch" class="preset-chip px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-950 text-slate-300 border border-slate-800 hover:border-emerald-500/40 transition">
+              TechCrunch
+            </button>
+            <button type="button" data-source-preset="arstechnica" class="preset-chip px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-950 text-slate-300 border border-slate-800 hover:border-emerald-500/40 transition">
+              Ars Technica
+            </button>
+            <button type="button" data-source-preset="theverge" class="preset-chip px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-950 text-slate-300 border border-slate-800 hover:border-emerald-500/40 transition">
+              The Verge
+            </button>
+            <button type="button" data-source-preset="sciencedaily" class="preset-chip px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-950 text-slate-300 border border-slate-800 hover:border-violet-500/40 transition">
+              ScienceDaily Top
+            </button>
+          </div>
+        </div>
+
+        <!-- Custom Keyword / RSS Bar -->
+        <form id="search-form" class="pt-3 border-t border-slate-800/80 grid grid-cols-1 lg:grid-cols-12 gap-2.5">
+          <div class="lg:col-span-9 relative">
+            <svg class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+            </svg>
+            <input id="query-input" type="text" placeholder="Optional: Paste any custom RSS URL or English keyword query..." class="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/60" />
+          </div>
+          <div class="lg:col-span-3 flex gap-2">
+            <select id="time-select" class="px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:border-emerald-500/60">
+              <option value="6h">6h</option>
+              <option value="1d" selected>1d</option>
+              <option value="7d">7d</option>
+            </select>
+            <button type="submit" class="flex-1 px-4 py-2 rounded-xl bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 border border-slate-700 hover:border-emerald-400 text-xs font-semibold text-slate-100 transition">
+              Run Custom
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Quality Toggles & Local Filter Bar -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5 flex-1">
+          <input id="local-filter-input" type="text" placeholder="Filter headlines or summaries..." class="w-full sm:w-56 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500/60" />
+          <select id="sort-select" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:border-emerald-500/60">
+            <option value="newest">Sort: Newest first</option>
+            <option value="oldest">Sort: Oldest first</option>
+            <option value="score" selected>Sort: Signal Strength</option>
+            <option value="source">Sort: Source (A–Z)</option>
+          </select>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-amber-500/35 text-xs font-medium text-amber-300 cursor-pointer select-none" title="Requires >= 2.5x Wikipedia spike with 40k+ views, and HN >= 80 pts / 25+ comments or >= 20 pts/hr">
+            <input id="toggle-strict-viral" type="checkbox" checked class="accent-amber-500 rounded" />
+            Strict Signal Mode
+          </label>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-emerald-500/35 text-xs font-medium text-emerald-300 cursor-pointer select-none">
+            <input id="toggle-english-only" type="checkbox" checked class="accent-emerald-500 rounded" />
+            English Only
+          </label>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-indigo-500/35 text-xs font-medium text-indigo-300 cursor-pointer select-none">
+            <input id="toggle-no-drama" type="checkbox" checked class="accent-indigo-500 rounded" />
+            No Drama Filter
+          </label>
+        </div>
+        <span id="results-summary" class="text-xs text-slate-400 whitespace-nowrap">0 live stories</span>
+      </div>
+
+      <div id="feed-platforms" class="flex flex-wrap gap-2"></div>
+      <!-- Live Feed Cards Grid -->
+      <div id="feed-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ================= TAB 2: VIRALPULSE (MEDIA, OPEN LIBRARY BOOKS & BUILDS) ================= -->
+    <section id="panel-media" class="tab-panel hidden space-y-5">
+      <div class="rounded-2xl bg-slate-900/90 border border-violet-500/25 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-base font-bold text-white">ViralPulse — Live Books, Media &amp; Breakout Builds</h2>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-violet-500/15 text-violet-300 border border-violet-500/30">Open Library + Show HN + Open Culture</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-1">Auto-fetches live <strong class="text-violet-300">Books</strong> from Open Library, <strong class="text-slate-300">Show HN</strong> builds via native HN API, and <strong class="text-slate-300">Open Culture</strong> RSS for films &amp; culture.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="ai-media-btn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-100 font-semibold text-xs">🤖 AI Search</button>
+<button id="expand-btn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-100 font-semibold text-xs">Expand All</button>
+<button id="collapse-btn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-100 font-semibold text-xs">Collapse All</button>
+<button id="clear-media-btn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-100 font-semibold text-xs">Clear All</button>
+<button id="random-pick-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-semibold text-xs transition">
+            🎲 Random Pick
+          </button>
+          <button id="refresh-books-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-500/40 text-violet-200 font-semibold text-xs transition">
+            📚 Fetch Books
+          </button>
+          <button id="refresh-discover-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-semibold text-xs transition">
+            <svg id="discover-spinner" class="w-3.5 h-3.5 hidden animate-spin" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+            <span id="discover-btn-label">Refresh All</span>
+          </button>
+          <button id="open-media-modal" type="button" class="px-4 py-2.5 rounded-xl bg-violet-500 hover:bg-violet-400 text-white font-semibold text-xs transition shadow-lg shadow-violet-500/20">
+            + Add Item
+          </button>
+        </div>
+      </div>
+
+      <!-- Category Filter Pills & Search -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-media-filter="All" class="media-filter-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-violet-500/20 text-violet-200 border border-violet-500/40 transition">All</button>
+          <button type="button" data-media-filter="Books" class="media-filter-chip px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-slate-300 border border-slate-800 hover:border-violet-500/40 transition">Books</button>
+          <button type="button" data-media-filter="Movies" class="media-filter-chip px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-slate-300 border border-slate-800 hover:border-amber-500/40 transition">Movies</button>
+          <button type="button" data-media-filter="Short Films" class="media-filter-chip px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-slate-300 border border-slate-800 hover:border-cyan-500/40 transition">Short Films</button>
+          <button type="button" data-media-filter="AI Tools" class="media-filter-chip px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-slate-300 border border-slate-800 hover:border-emerald-500/40 transition">AI Tools</button>
+          <button type="button" data-media-filter="Builds" class="media-filter-chip px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-slate-300 border border-slate-800 hover:border-indigo-500/40 transition">Builds</button>
+<button type="button" data-media-filter="Reels &amp; Shorts" class="media-filter-chip px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-slate-300 border border-slate-800 transition">Reels &amp; Shorts</button>
+<button type="button" data-media-filter="Videos" class="media-filter-chip px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-slate-300 border border-slate-800 transition">Videos</button>
+<button type="button" data-media-filter="Audio" class="media-filter-chip px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-slate-300 border border-slate-800 transition">Audio</button>
+<button type="button" data-media-filter="Webcomics" class="media-filter-chip px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-slate-300 border border-slate-800 transition">Webcomics</button>
+<button type="button" data-media-filter="Interactive &amp; Games" class="media-filter-chip px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-slate-300 border border-slate-800 transition">Interactive &amp; Games</button>
+        </div>
+        <input id="media-search-input" type="text" placeholder="Search titles, authors, summaries, or hooks..." class="w-full lg:w-64 px-3.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-violet-500/60" />
+      </div>
+
+      <div id="media-platforms" class="flex flex-wrap gap-2"></div>
+      <!-- ViralPulse Cards Grid -->
+      <div id="media-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ================= TAB 3: WATCHLIST & NOISE FILTER ================= -->
+    <section id="panel-watchlist" class="tab-panel hidden space-y-5">
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 space-y-4">
+        <div>
+          <h2 class="text-base font-semibold text-white">Custom Watchlist (Keywords &amp; RSS Feeds)</h2>
+          <p class="text-xs text-slate-400 mt-1">Save keyword rules or direct RSS URLs. Click any rule to run it in the Live Feed or generate a Google News RSS URL in Setup &amp; Export.</p>
+        </div>
+        <form id="watchlist-form" class="flex flex-col sm:flex-row gap-2">
+          <input id="watchlist-input" type="text" placeholder="Keyword query or full https://... RSS URL" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/60" required />
+          <input id="watchlist-label-input" type="text" placeholder="Label (optional)" class="sm:w-48 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/60" />
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition shrink-0">
+            + Add Rule
+          </button>
+        </form>
+      </div>
+
+      <div id="watchlist-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <!-- Editable No-Drama Exclusion Keywords -->
+      <div class="rounded-2xl bg-slate-900/90 border border-indigo-500/30 p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-semibold text-white">No Drama / Noise Exclusion Keywords</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Comma-separated keywords automatically hidden when <strong>No Drama Filter</strong> is ON.</p>
+          </div>
+          <button id="save-noise-list-btn" type="button" class="px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold transition">Save List</button>
+        </div>
+        <textarea id="noise-list-input" rows="3" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-slate-200 focus:outline-none focus:border-indigo-500/60"></textarea>
+      </div>
+    </section>
+
+    <!-- ================= TAB 4: SAVED (UNIFIED SNAPSHOT BOOKMARKS) ================= -->
+    <section id="panel-saved" class="tab-panel hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-900/90 border border-slate-800 p-4">
+        <div>
+          <h2 class="text-base font-semibold text-white">Saved — Persistent Bookmarks</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Saved stories and ViralPulse items are stored as full snapshots — they persist even after refreshing feeds.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-saved-filter="All" class="saved-filter-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-500/40 transition">All</button>
+          <button type="button" data-saved-filter="feed" class="saved-filter-chip px-3 py-1.5 rounded-full text-xs font-medium bg-slate-950 text-slate-300 border border-slate-800 hover:border-emerald-500/40 transition">Feed</button>
+          <button type="button" data-saved-filter="media" class="saved-filter-chip px-3 py-1.5 rounded-full text-xs font-medium bg-slate-950 text-slate-300 border border-slate-800 hover:border-violet-500/40 transition">Media</button>
+        </div>
+      </div>
+
+      <div id="saved-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ================= TAB 5: SETUP & EXPORT ================= -->
+    <section id="panel-setup" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-white">Generated Google News RSS URL (from Watchlist)</h3>
+            <button id="copy-gnews-url-btn" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-medium transition">Copy URL</button>
+          </div>
+          <p class="text-xs text-slate-400">Built automatically from your Watchlist keyword rules.</p>
+          <div id="setup-gnews-url" class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-emerald-300 break-all leading-relaxed"></div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 space-y-3">
+          <h3 class="text-sm font-semibold text-white">Configured High-Signal Sources</h3>
+          <ul class="space-y-2 text-xs font-mono text-slate-300">
+            <li class="p-2 rounded-lg bg-slate-950 border border-slate-800 break-all"><span class="text-violet-400">Open Library Books:</span> openlibrary.org/search.json?q=trending&amp;sort=new</li>
+            <li class="p-2 rounded-lg bg-slate-950 border border-slate-800 break-all"><span class="text-amber-400">Wikimedia Spikes:</span> wikimedia.org/api/rest_v1/metrics/pageviews/top</li>
+            <li class="p-2 rounded-lg bg-slate-950 border border-slate-800 break-all"><span class="text-orange-400">HN Algolia &amp; API:</span> hn.algolia.com/api/v1 &amp; hacker-news.firebaseio.com</li>
+            <li class="p-2 rounded-lg bg-slate-950 border border-slate-800 break-all"><span class="text-emerald-400">BBC World:</span> https://feeds.bbci.co.uk/news/world/rss.xml</li>
+            <li class="p-2 rounded-lg bg-slate-950 border border-slate-800 break-all"><span class="text-emerald-400">TechCrunch:</span> https://techcrunch.com/feed/</li>
+            <li class="p-2 rounded-lg bg-slate-950 border border-slate-800 break-all"><span class="text-cyan-400">Ars Technica:</span> https://feeds.arstechnica.com/arstechnica/index</li>
+            <li class="p-2 rounded-lg bg-slate-950 border border-slate-800 break-all"><span class="text-indigo-400">The Verge:</span> https://www.theverge.com/rss/index.xml</li>
+            <li class="p-2 rounded-lg bg-slate-950 border border-slate-800 break-all"><span class="text-violet-400">ScienceDaily:</span> https://www.sciencedaily.com/rss/top/science.xml</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-semibold text-white">Discord Webhook JSON Payload</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Ready to POST directly from the latest live story.</p>
+          </div>
+          <button id="copy-discord-btn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">Copy JSON</button>
+        </div>
+        <pre id="setup-discord-json" class="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-slate-300 overflow-x-auto leading-relaxed"></pre>
+      </div>
+
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h3 class="text-sm font-semibold text-white">Backup &amp; Restore JSON</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Export or import all cached items, ViralPulse picks, watchlist rules, noise filters, and saved bookmark snapshots.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <input id="import-json-input" type="file" accept="application/json" class="hidden" />
+          <button id="import-json-btn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition">Import JSON</button>
+          <button id="export-json-btn" type="button" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold transition">Export JSON</button>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-slate-900/90 border border-rose-500/30 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h3 class="text-sm font-semibold text-rose-400">Clear Local Storage</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Resets all cached feeds, ViralPulse picks, watchlist rules, and bookmarks in this browser.</p>
+        </div>
+        <button id="clear-storage-btn" type="button" class="px-4 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs font-semibold transition shrink-0">Clear Local Storage</button>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // Constants & Storage Keys
+      // =====================================================================
+      const KEYS = {
+        liveItems: 'viral_radar_v2_items',
+        discoverItems: 'viral_pulse_v2_discover',
+        curatedMedia: 'viral_pulse_v2_curated',
+        watchlist: 'viral_radar_v2_watchlist',
+        savedFeed: 'viral_radar_v2_saved_feed',
+        savedMedia: 'viral_pulse_v2_saved_media',
+        meta: 'viral_radar_v2_meta'
+      };
+
+      const DEFAULT_NOISE_WORDS = [
+        'bigg boss', 'bollywood', 'gossip', 'divorce', 'scandal',
+        'feud', 'viral dance', 'tiktok drama', 'astro', 'horoscope',
+        'celebrity feud', 'reality tv', 'dating rumor', 'kardashian'
+      ];
+
+      const FEED_PRESETS = {
+        'hn-top': {
+          label: 'Hacker News Top (100+ pts)',
+          badge: 'HN Top',
+          type: 'hn',
+          mode: 'hn-api'
+        },
+        'bbc-world': {
+          label: 'BBC World News',
+          badge: 'BBC World',
+          type: 'news',
+          mode: 'rss',
+          url: 'https://feeds.bbci.co.uk/news/world/rss.xml'
+        },
+        'techcrunch': {
+          label: 'TechCrunch',
+          badge: 'TechCrunch',
+          type: 'tech',
+          mode: 'rss',
+          url: 'https://techcrunch.com/feed/'
+        },
+        'arstechnica': {
+          label: 'Ars Technica',
+          badge: 'Ars Technica',
+          type: 'tech',
+          mode: 'rss',
+          url: 'https://feeds.arstechnica.com/arstechnica/index'
+        },
+        'theverge': {
+          label: 'The Verge',
+          badge: 'The Verge',
+          type: 'tech',
+          mode: 'rss',
+          url: 'https://www.theverge.com/rss/index.xml'
+        },
+        'sciencedaily': {
+          label: 'ScienceDaily Top',
+          badge: 'ScienceDaily',
+          type: 'science',
+          mode: 'rss',
+          url: 'https://www.sciencedaily.com/rss/top/science.xml'
+        }
+      };
+
+      const OPEN_CULTURE_RSS = 'https://www.openculture.com/feed';
+      const OPEN_LIBRARY_API = 'https://openlibrary.org/search.json?q=trending&sort=new&limit=10&fields=key,title,author_name,first_publish_year,subject,cover_i';
+      const NON_LATIN_REGEX = /[\u0600-\u06FF\u0900-\u097F\u0B80-\u0BFF\u0400-\u04FF\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]/;
+      const WIKI_EVERGREEN_EXCLUDE = /^(Main_Page|Special:|Wikipedia:|Portal:|File:|Help:|Template:|Category:|List_of_|Deaths_in_|Index_of_|Outline_of_|YouTube|Google|ChatGPT|Facebook|Instagram|Twitter|Reddit|Amazon|Netflix|TikTok|Microsoft|Apple|United_States|India|United_Kingdom|China|Russia|Canada|Australia|Germany|France|Japan|London|New_York_City|Los_Angeles|Paris|Tokyo|\d{4}|\d{4}_in_|January|February|March|April|May|June|July|August|September|October|November|December)/i;
+
+      const store = {
+        cache: {},
+        async init() {
+          if (!window.storage) return;
+          for (const k of Object.values(KEYS)) {
+            try { const r = await window.storage.get(k, false); if (r) this.cache[k] = r.value; } catch (e) {}
+          }
+        },
+        getItem(k) { if (k in this.cache) return this.cache[k]; try { return localStorage.getItem(k); } catch (e) { return null; } },
+        setItem(k, v) { this.cache[k] = v; if (window.storage) Promise.resolve(window.storage.set(k, v, false)).catch(() => {}); try { localStorage.setItem(k, v); } catch (e) {} },
+        removeItem(k) { delete this.cache[k]; if (window.storage) Promise.resolve(window.storage.delete(k, false)).catch(() => {}); try { localStorage.removeItem(k); } catch (e) {} }
+      };
+      let platformPick = { feed: '', media: '' };
+      const openCards = new Set();
+
+      async function aiSearch(ask, count) {
+        const res = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'claude-sonnet-4-6', max_tokens: 1000,
+            tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+            messages: [{ role: 'user', content: `Today is ${new Date().toDateString()}. Search the web for ${ask}. Only include items your search results support. Reply with ONLY a JSON array of ${count} items, most talked about first: {"title":"short","why":"why it went viral, max 25 words","category":"...","where":"platforms named in the results, comma separated, else empty","date":"YYYY-MM-DD, empty if unknown","url":"source link"}` }]
+          })
+        }).catch(() => null);
+        if (!res || !res.ok) throw new Error('AI search only works when opened inside Claude');
+        const json = await res.json();
+        const text = json.content.filter(c => c.type === 'text').map(c => c.text).join('');
+        const items = (text.match(/\{[^{}]*\}/g) || []).flatMap(t => {
+          try {
+            const i = JSON.parse(t);
+            if (!i.title) return [];
+            if (!/^https?:\/\//.test(i.url)) i.url = 'https://www.google.com/search?q=' + encodeURIComponent(i.title);
+            return [i];
+          } catch (e) { return []; }
+        });
+        if (!items.length) throw new Error('No readable results. Try again');
+        return items;
+      }
+
+      async function fetchAiViral() {
+        const items = await aiSearch('stories people are sharing most in the last 48 hours: social media virals, tech mishaps, bizarre AI stories, controversial remarks by leaders, offshore and tech job news, viral videos. category is one of Social, Tech, AI, Politics, Video', 6);
+        return items.map((i, n) => ({
+          id: `ai-${i.url}`, title: i.title, summary: i.why, whyViral: i.why, where: i.where || '',
+          source: `AI · ${i.category}`, feedType: 'viral', score: 100 - n, link: i.url,
+          pubDate: i.date || '', unknownDate: !i.date
+        }));
+      }
+
+      async function fetchAiMedia() {
+        const button = document.getElementById('ai-media-btn');
+        button.disabled = true; button.textContent = 'Searching...';
+        try {
+          const items = await aiSearch('viral reels, YouTube Shorts, videos, books, songs, podcasts, movies, short films, webcomics, games, AI tools and indie builds widely shared in the last 7 days. category is exactly one of Reels & Shorts, Videos, Books, Audio, Movies, Short Films, Webcomics, Interactive & Games, AI Tools, Builds', 8);
+          const fresh = items.map(i => ({
+            id: `ai-media-${i.url}`, title: i.title, category: i.category, summary: i.why, where: i.where || '',
+            source: 'AI Search', isDiscover: true, link: i.url, pubDate: i.date || '', unknownDate: !i.date
+          }));
+          state.discoverItems = [...fresh, ...state.discoverItems.filter(x => !x.id.startsWith('ai-media-'))];
+          persistDiscover();
+          showToast(`Added ${fresh.length} items from AI search`, 'violet');
+        } catch (e) {
+          showToast(e.message, 'amber');
+        } finally {
+          button.disabled = false; button.textContent = '🤖 AI Search';
+          renderAll();
+        }
+      }
+
+      const places = i => String(i.where || '').split(',').map(x => x.trim()).filter(Boolean);
+      const dateLabel = i => i.unknownDate ? 'Date unknown' : formatTimeAgo(i.pubDate);
+      function renderPlatforms(kind, items) {
+        const all = [...new Set(items.flatMap(places))];
+        if (!all.includes(platformPick[kind])) platformPick[kind] = '';
+        document.getElementById(`${kind}-platforms`).innerHTML = all.map(p => `<button type="button" data-platform="${escapeHtml(p)}" data-kind="${kind}" class="px-3 py-1 rounded-full text-xs border ${p === platformPick[kind] ? 'bg-emerald-500/20 border-emerald-500/40' : 'border-slate-700'}">${escapeHtml(p)}</button>`).join('');
+      }
+      const onPlatform = (kind, i) => !platformPick[kind] || places(i).includes(platformPick[kind]);
+
+      // App State
+      let state = loadState();
+      let activeMediaFilter = 'All';
+      let activeSavedFilter = 'All';
+      let isFetchingLive = false;
+      let isFetchingDiscover = false;
+
+      // =====================================================================
+      // Storage Helpers (Saved tab uses full object snapshots)
+      // =====================================================================
+      function safeParse(key, fallback) {
+        try {
+          const raw = store.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function loadState() {
+        const meta = safeParse(KEYS.meta, {});
+        const rawSavedFeed = safeParse(KEYS.savedFeed, []);
+        const rawSavedMedia = safeParse(KEYS.savedMedia, []);
+
+        return {
+          sourceKey: meta.sourceKey || 'viral-now',
+          customQuery: meta.customQuery || '',
+          timeWindow: meta.timeWindow || '1d',
+          strictViral: meta.strictViral !== false,
+          englishOnly: meta.englishOnly !== false,
+          noDrama: meta.noDrama !== false,
+          noiseWords: Array.isArray(meta.noiseWords) ? meta.noiseWords : [...DEFAULT_NOISE_WORDS],
+          lastUpdated: meta.lastUpdated || null,
+          lastStatus: meta.lastStatus || 'idle',
+          items: safeParse(KEYS.liveItems, []),
+          discoverItems: safeParse(KEYS.discoverItems, []),
+          curatedMedia: safeParse(KEYS.curatedMedia, []),
+          watchlist: safeParse(KEYS.watchlist, []),
+          savedFeed: Array.isArray(rawSavedFeed) ? rawSavedFeed.filter(x => x && typeof x === 'object') : [],
+          savedMedia: Array.isArray(rawSavedMedia) ? rawSavedMedia.filter(x => x && typeof x === 'object') : []
+        };
+      }
+
+      function persistMeta() {
+        try {
+          store.setItem(KEYS.meta, JSON.stringify({
+            sourceKey: state.sourceKey,
+            customQuery: state.customQuery,
+            timeWindow: state.timeWindow,
+            strictViral: state.strictViral,
+            englishOnly: state.englishOnly,
+            noDrama: state.noDrama,
+            noiseWords: state.noiseWords,
+            lastUpdated: state.lastUpdated,
+            lastStatus: state.lastStatus
+          }));
+        } catch (e) {}
+      }
+
+      function persistItems() { try { store.setItem(KEYS.liveItems, JSON.stringify(state.items)); } catch (e) {} }
+      function persistDiscover() { try { store.setItem(KEYS.discoverItems, JSON.stringify(state.discoverItems)); } catch (e) {} }
+      function persistCurated() { try { store.setItem(KEYS.curatedMedia, JSON.stringify(state.curatedMedia)); } catch (e) {} }
+      function persistWatchlist() { try { store.setItem(KEYS.watchlist, JSON.stringify(state.watchlist)); } catch (e) {} }
+      function persistSaved() {
+        try {
+          store.setItem(KEYS.savedFeed, JSON.stringify(state.savedFeed));
+          store.setItem(KEYS.savedMedia, JSON.stringify(state.savedMedia));
+        } catch (e) {}
+      }
+
+      // =====================================================================
+      // Fetch Utility with 8-Second AbortController Timeout
+      // =====================================================================
+      async function fetchWithTimeout(url, timeoutMs = 8000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const response = await fetch(url, { signal: controller.signal });
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+          return await response.json();
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            throw new Error('Request timed out (8s)');
+          }
+          throw err;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      // =====================================================================
+      // Text, Summary & Filter Utilities (Safe escapeHtml)
+      // =====================================================================
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function stripHtml(raw) {
+        if (!raw) return '';
+        const div = document.createElement('div');
+        div.innerHTML = raw;
+        div.querySelectorAll('script, style').forEach(el => el.remove());
+        return (div.textContent || div.innerText || '')
+          .replace(/https?:\/\/\S+/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function extractSummary(rawHtml, title, source, url, score) {
+        const cleaned = stripHtml(rawHtml);
+        if (cleaned && cleaned.length >= 24 && cleaned.toLowerCase() !== (title || '').toLowerCase()) {
+          return cleaned.length > 280 ? cleaned.slice(0, 277) + '…' : cleaned;
+        }
+        let domain = '';
+        try {
+          if (url && url.startsWith('http')) {
+            domain = new URL(url).hostname.replace(/^www\./, '');
+          }
+        } catch (e) {}
+        const ptsPart = typeof score === 'number' && score > 0 ? ` with ${score} community points` : '';
+        return `Featured on ${source || 'Live Feed'}${ptsPart}${domain ? ` (via ${domain})` : ''}. Click the headline or Open Source to read the full story and discussion.`;
+      }
+
+      function buildRssViralReasoning(title, source, pubDate) {
+        const t = (title || '').toLowerCase();
+        const triggers = [];
+        if (/\b(breakthrough|discover|study|research|scientists|quantum|cancer|fusion)\b/.test(t)) triggers.push('scientific/tech breakthrough');
+        if (/\b(launch|release|announce|unveil|introduc|new ai|model|gpt|claude|gemini|update)\b/.test(t)) triggers.push('major product or model release');
+        if (/\b(outage|hack|breach|vuln|critical|ban|lawsuit|regulation|policy|tariff|strike)\b/.test(t)) triggers.push('high-impact policy, outage, or security event');
+        if (/\b(record|first|historic|billion|trillion|milestone|surge|crash)\b/.test(t)) triggers.push('record-scale milestone or market shift');
+
+        const ageHrs = Math.max(0, (Date.now() - new Date(pubDate).getTime()) / 3600000);
+        const recencyNote = !isNaN(ageHrs) && ageHrs <= 6
+          ? `Published ${ageHrs < 1 ? 'under 1h' : Math.round(ageHrs) + 'h'} ago`
+          : 'Recent editorial pick';
+
+        if (triggers.length > 0) {
+          return `${recencyNote} by ${source}. Flagged for high-signal topic (${triggers.slice(0, 2).join(', ')}) — vetted editorial coverage rather than a social-media rumor.`;
+        }
+        return `${recencyNote} by ${source}. Included as authoritative, non-drama reporting from a curated high-signal publication.`;
+      }
+
+      function buildHnViralReasoning(score, comments, ageHrs, crossMatchedWiki) {
+        const safeAge = Math.max(1.5, ageHrs || 2);
+        const velocity = Math.round(score / safeAge);
+        const ratio = score > 0 ? comments / score : 0;
+        const debateLabel = ratio >= 0.6
+          ? 'intense debate & discussion'
+          : ratio >= 0.35
+            ? 'strong community engagement'
+            : 'broad upvoting momentum';
+        const crossNote = crossMatchedWiki ? ' Also cross-matched with a live Wikipedia lookup spike!' : '';
+        return `Moving at ~${velocity} pts/hr (${score} pts, ${comments} comments) — indicating ${debateLabel}.${crossNote}`;
+      }
+
+      function buildDiscoverViralReasoning(category, source, score) {
+        if (score && score > 0) {
+          return `Early builder traction on ${source} (${score} pts). Shared in ${category} for its novelty, utility, or technical approach.`;
+        }
+        return `Selected by ${source} editors in ${category}. High cultural/creative signal worth bookmarking before wider mainstream pickup.`;
+      }
+
+      function passesQualityFilters(text) {
+        const sample = String(text || '');
+        if (state.englishOnly && NON_LATIN_REGEX.test(sample)) return false;
+        if (state.noDrama && state.noiseWords.length > 0) {
+          const lower = sample.toLowerCase();
+          for (const w of state.noiseWords) {
+            const term = w.trim().toLowerCase();
+            if (term && lower.includes(term)) return false;
+          }
+        }
+        return true;
+      }
+
+      function guessMediaCategory(title, defaultCategory) {
+        const t = (title || '').toLowerCase();
+        if (/\b(short film|animation|animated|short movie|trailer)\b/.test(t)) return 'Short Films';
+        if (/\b(movie|film|cinema|documentary|director|netflix|hbo)\b/.test(t)) return 'Movies';
+        if (/\b(book|novel|author|reading|literature|essay|poem)\b/.test(t)) return 'Books';
+        if (/\b(ai|llm|gpt|claude|gemini|neural|model|agent|diffusion|whisper|mcp)\b/.test(t)) return 'AI Tools';
+        return defaultCategory || 'Builds';
+      }
+
+      function formatTimeAgo(dateStr) {
+        const date = new Date(dateStr);
+        if (isNaN(date.getTime())) return 'Recently';
+        const diffSec = Math.floor((Date.now() - date.getTime()) / 1000);
+        if (diffSec < 60) return 'Just now';
+        const diffMin = Math.floor(diffSec / 60);
+        if (diffMin < 60) return `${diffMin}m ago`;
+        const diffHr = Math.floor(diffMin / 60);
+        if (diffHr < 24) return `${diffHr}h ago`;
+        return `${Math.floor(diffHr / 24)}d ago`;
+      }
+
+      function showToast(message, type = 'emerald') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const styles = {
+          emerald: 'border-emerald-500/40 bg-slate-900 text-emerald-300',
+          violet: 'border-violet-500/40 bg-slate-900 text-violet-300',
+          amber: 'border-amber-500/40 bg-slate-900 text-amber-300',
+          rose: 'border-rose-500/40 bg-slate-900 text-rose-300'
+        };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto animate-slide-in rounded-xl border px-4 py-3 text-xs font-medium shadow-2xl flex items-center gap-2.5 ${styles[type] || styles.emerald}`;
+        el.innerHTML = `<span class="h-2 w-2 rounded-full bg-current shrink-0"></span><span>${escapeHtml(message)}</span>`;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => el.remove(), 250);
+        }, 3000);
+      }
+
+      function copyText(text, successMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg, 'emerald');
+        } catch (e) {
+          showToast('Copy failed — please copy manually.', 'rose');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function switchTab(tabName) {
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+          panel.classList.toggle('hidden', panel.id !== `panel-${tabName}`);
+        });
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const active = btn.dataset.tab === tabName;
+          const accent = tabName === 'media' ? 'border-violet-400 text-violet-400' : 'border-emerald-400 text-emerald-400';
+          btn.className = active
+            ? `tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 ${accent} whitespace-nowrap transition`
+            : 'tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition';
+        });
+      }
+
+      // =====================================================================
+      // Live Data Fetchers
+      // =====================================================================
+      async function fetchOpenLibraryBooks() {
+        const data = await fetchWithTimeout(OPEN_LIBRARY_API, 8000);
+        const docs = Array.isArray(data.docs) ? data.docs : [];
+        return docs.map(book => {
+          const key = book.key || `ol-${book.title}`;
+          const author = (book.author_name && book.author_name[0]) || 'Unknown Author';
+          const year = book.first_publish_year || 'N/A';
+          const subjects = Array.isArray(book.subject) ? book.subject.slice(0, 5) : [];
+          const coverUrl = book.cover_i ? `https://covers.openlibrary.org/b/id/${book.cover_i}-M.jpg` : null;
+          return {
+            id: `ol-${key}`,
+            title: (book.title || 'Untitled').trim(),
+            category: 'Books',
+            summary: subjects.length
+              ? `By ${author} (${year}). Key themes & subjects: ${subjects.join(', ')}.`
+              : `By ${author} (${year}). Live record fetched from Open Library catalog.`,
+            whyViral: 'Surfacing in Open Library’s newest trending catalog results.',
+            source: `Open Library · ${year}`,
+            link: book.key ? `https://openlibrary.org${book.key}` : 'https://openlibrary.org',
+            coverUrl,
+            pubDate: new Date().toISOString(),
+            isDiscover: true
+          };
+        });
+      }
+
+      async function fetchHackerNewsTop() {
+        const ids = await fetchWithTimeout('https://hacker-news.firebaseio.com/v0/topstories.json', 8000);
+        if (!Array.isArray(ids)) throw new Error('Invalid HN response');
+        const slice = ids.slice(0, 35);
+        const results = await Promise.allSettled(
+          slice.map(id => fetchWithTimeout(`https://hacker-news.firebaseio.com/v0/item/${id}.json`, 8000))
+        );
+        const items = [];
+        results.forEach(r => {
+          if (r.status !== 'fulfilled' || !r.value) return;
+          const it = r.value;
+          if (!it.title || it.deleted || it.dead) return;
+          const score = typeof it.score === 'number' ? it.score : 0;
+          const comments = typeof it.descendants === 'number' ? it.descendants : 0;
+          if (score < 100) return;
+          const link = it.url || `https://news.ycombinator.com/item?id=${it.id}`;
+          const pubDate = it.time ? new Date(it.time * 1000).toISOString() : new Date().toISOString();
+          const ageHrs = Math.max(1, (Date.now() - new Date(pubDate).getTime()) / 3600000);
+          const velocity = score / ageHrs;
+          const signalStrength = Math.min(100, Math.round(35 + Math.log2(Math.max(1, score)) * 6 + Math.min(25, velocity * 0.4)));
+
+          items.push({
+            id: `hn-${it.id}`,
+            title: it.title.trim(),
+            summary: extractSummary(it.text || '', it.title, 'Hacker News', link, score),
+            whyViral: buildHnViralReasoning(score, comments, ageHrs, false),
+            source: `HN · ${score} pts`,
+            feedType: 'hn',
+            score: signalStrength,
+            signalStrength,
+            link,
+            commentsUrl: `https://news.ycombinator.com/item?id=${it.id}`,
+            pubDate
+          });
+        });
+        return items.slice(0, 24);
+      }
+
+      async function fetchViralNow() {
+        const strict = state.strictViral !== false;
+        const minSpike = strict ? 2.5 : 2.0;
+        const minViews = strict ? 40000 : 15000;
+        const minHnPts = strict ? 80 : 40;
+        const minHnComments = strict ? 25 : 10;
+        const minHnVelocity = strict ? 20 : 10;
+
+        const getWikiTop = async (daysAgo) => {
+          const d = new Date(Date.now() - daysAgo * 864e5).toISOString().slice(0, 10);
+          const r = await fetchWithTimeout(`https://wikimedia.org/api/rest_v1/metrics/pageviews/top/en.wikipedia/all-access/${d.replace(/-/g, '/')}`, 8000);
+          return { date: d, list: r.items[0].articles };
+        };
+
+        const wikiPromise = async () => {
+          let n = 1, now = null;
+          while (!now) {
+            try { now = await getWikiTop(n); }
+            catch (e) { if (++n > 3) throw e; }
+          }
+          const prev = (await getWikiTop(n + 1)).list;
+          const before = new Map(prev.map(a => [a.article, a.views]));
+          const floor = prev.length ? prev[prev.length - 1].views : 15000;
+
+          return now.list
+            .filter(a => {
+              const name = a.article || '';
+              if (name.length < 5) return false;
+              if (WIKI_EVERGREEN_EXCLUDE.test(name)) return false;
+              if (a.views < minViews) return false;
+              if (/\.(xxx|com|org|net)$/i.test(name)) return false;
+              return true;
+            })
+            .map(a => {
+              const prevViews = before.get(a.article) || floor;
+              const spike = a.views / Math.max(1, prevViews);
+              const delta = Math.max(0, a.views - prevViews);
+              return { a, spike, prevViews, delta };
+            })
+            .filter(x => x.spike >= minSpike)
+            .map(({ a, spike, delta }) => {
+              const title = a.article.replace(/_/g, ' ');
+              const signalStrength = Math.min(100, Math.round(35 + Math.log2(spike) * 20 + Math.min(25, a.views / 12000)));
+              return {
+                id: `wiki-${a.article}`,
+                title,
+                feedType: 'viral',
+                score: signalStrength,
+                signalStrength,
+                rawSpike: spike,
+                rawViews: a.views,
+                rawDelta: delta,
+                summary: `${a.views.toLocaleString()} Wikipedia lookups on ${now.date} (up from ~${(a.views - delta).toLocaleString()} the day before).`,
+                whyViral: `Surged ${spike.toFixed(1)}× vs yesterday (+${delta.toLocaleString()} views) — sudden global lookup spike indicating a breaking event or major cultural moment.`,
+                source: 'Wikipedia Spike',
+                pubDate: `${now.date}T12:00:00Z`,
+                link: `https://en.wikipedia.org/wiki/${encodeURIComponent(a.article)}`
+              };
+            });
+        };
+
+        const hnPromise = async () => {
+          const r = await fetchWithTimeout('https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=45', 8000);
+          if (!r || !Array.isArray(r.hits)) return [];
+          return r.hits
+            .map(h => {
+              const ageHrs = Math.max(1.5, (Date.now() / 1000 - h.created_at_i) / 3600);
+              const points = h.points || 0;
+              const comments = h.num_comments || 0;
+              const velocity = points / ageHrs;
+              return { h, ageHrs, points, comments, velocity };
+            })
+            .filter(({ points, comments, velocity }) => (points >= minHnPts && comments >= minHnComments) || velocity >= minHnVelocity)
+            .map(({ h, ageHrs, points, comments, velocity }) => {
+              const link = h.url || `https://news.ycombinator.com/item?id=${h.objectID}`;
+              const ratioBoost = points > 0 ? Math.min(18, Math.round((comments / points) * 25)) : 0;
+              const signalStrength = Math.min(100, Math.round(velocity * 1.4 + ratioBoost + Math.min(20, points / 25)));
+              return {
+                id: `hn-viral-${h.objectID}`,
+                title: h.title,
+                feedType: 'viral',
+                score: signalStrength,
+                signalStrength,
+                rawPoints: points,
+                rawComments: comments,
+                rawAgeHrs: ageHrs,
+                summary: `${points} points and ${comments} comments on Hacker News (~${Math.round(velocity)} pts/hr).`,
+                whyViral: buildHnViralReasoning(points, comments, ageHrs, false),
+                source: 'HN Rising',
+                pubDate: h.created_at,
+                link,
+                commentsUrl: `https://news.ycombinator.com/item?id=${h.objectID}`
+              };
+            });
+        };
+
+        const res = await Promise.allSettled([wikiPromise(), hnPromise()]);
+        const wList = res[0].status === 'fulfilled' ? res[0].value : [];
+        const hList = res[1].status === 'fulfilled' ? res[1].value : [];
+
+        wList.forEach(w => {
+          if (w.title.length <= 4) return;
+          const esc = w.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const match = hList.find(h => new RegExp(`\\b${esc}\\b`, 'i').test(h.title));
+          if (match) {
+            w.signalStrength = Math.min(100, w.signalStrength + 20);
+            w.score = w.signalStrength;
+            w.source = 'Wikipedia + HN';
+            w.whyViral += ' Also actively trending on Hacker News — high-confidence cross-platform buzz!';
+            match.signalStrength = Math.min(100, match.signalStrength + 20);
+            match.score = match.signalStrength;
+            match.source = 'HN + Wikipedia';
+            match.whyViral = buildHnViralReasoning(match.rawPoints, match.rawComments, match.rawAgeHrs, true);
+          }
+        });
+
+        return [...wList, ...hList]
+          .sort((a, b) => (b.signalStrength || 0) - (a.signalStrength || 0))
+          .slice(0, 30);
+      }
+
+      async function fetchRssPreset(rssUrl, badge, feedType) {
+        const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`;
+        const data = await fetchWithTimeout(apiUrl, 8000);
+        if (data.status !== 'ok' || !Array.isArray(data.items)) {
+          throw new Error(data.message || 'rss2json rate-limited or unavailable');
+        }
+        return data.items.map(item => {
+          const title = (item.title || 'Untitled').trim();
+          const link = item.link || '#';
+          const pubDate = item.pubDate || new Date().toISOString();
+          return {
+            id: item.guid || link || title,
+            title,
+            summary: extractSummary(item.description || item.content || '', title, badge, link, null),
+            whyViral: buildRssViralReasoning(title, badge, pubDate),
+            source: badge,
+            feedType,
+            score: 0,
+            signalStrength: null,
+            link,
+            pubDate
+          };
+        });
+      }
+
+      async function fetchLiveFeed() {
+        if (isFetchingLive) return;
+        isFetchingLive = true;
+        setLiveLoadingUI(true);
+        hideErrorBanner();
+
+        try {
+          let fetched = [];
+          if (state.sourceKey === 'custom' && state.customQuery.trim()) {
+            const q = state.customQuery.trim();
+            const rssUrl = (q.startsWith('http://') || q.startsWith('https://'))
+              ? q
+              : `https://news.google.com/rss/search?q=${encodeURIComponent(q + ' when:' + state.timeWindow)}&hl=en-US&gl=US&ceid=US:en`;
+            fetched = await fetchRssPreset(rssUrl, 'Custom Feed', 'custom');
+          } else if (state.sourceKey === 'ai-viral') {
+            fetched = await fetchAiViral();
+          } else if (state.sourceKey === 'viral-now') {
+            fetched = await fetchViralNow();
+          } else {
+            const preset = FEED_PRESETS[state.sourceKey] || FEED_PRESETS['hn-top'];
+            if (preset.mode === 'hn-api') fetched = await fetchHackerNewsTop();
+            else fetched = await fetchRssPreset(preset.url, preset.badge, preset.type);
+          }
+
+          if (!fetched.length) throw new Error('No items returned from this source.');
+
+          state.items = fetched;
+          state.lastUpdated = new Date().toISOString();
+          state.lastStatus = 'live';
+          persistMeta();
+          persistItems();
+          showToast(`Loaded ${fetched.length} live stories!`, 'emerald');
+        } catch (err) {
+          state.lastStatus = state.items.length ? 'cached' : 'error';
+          persistMeta();
+          showErrorBanner(
+            'Error / Rate-limited',
+            `${err.message || 'Fetch failed'}. ${state.items.length ? 'Showing cached items.' : 'Try switching to Hacker News Top (native CORS API).'}`
+          );
+        } finally {
+          isFetchingLive = false;
+          setLiveLoadingUI(false);
+          renderAll();
+        }
+      }
+
+      async function fetchDiscoverMedia(booksOnly = false) {
+        if (isFetchingDiscover) return;
+        isFetchingDiscover = true;
+        setDiscoverLoadingUI(true);
+
+        const combined = booksOnly
+          ? state.discoverItems.filter(i => !i.id.startsWith('ol-'))
+          : state.discoverItems.filter(i => i.id.startsWith('ai-media-'));
+
+        try {
+          // 1. Open Library Live Books
+          try {
+            const books = await fetchOpenLibraryBooks();
+            combined.push(...books);
+          } catch (e) {
+            if (booksOnly) showToast(`Open Library error: ${e.message}`, 'rose');
+          }
+
+          if (!booksOnly) {
+            // 2. Show HN via native HN Firebase API
+            try {
+              const showIds = await fetchWithTimeout('https://hacker-news.firebaseio.com/v0/showstories.json', 8000);
+              if (Array.isArray(showIds)) {
+                const resList = await Promise.allSettled(
+                  showIds.slice(0, 12).map(id => fetchWithTimeout(`https://hacker-news.firebaseio.com/v0/item/${id}.json`, 8000))
+                );
+                resList.forEach(r => {
+                  if (r.status !== 'fulfilled' || !r.value) return;
+                  const it = r.value;
+                  if (!it.title || it.deleted || it.dead) return;
+                  const link = it.url || `https://news.ycombinator.com/item?id=${it.id}`;
+                  const score = typeof it.score === 'number' ? it.score : 0;
+                  const category = guessMediaCategory(it.title, 'Builds');
+                  const sourceLabel = score > 0 ? `Show HN · ${score} pts` : 'Show HN';
+                  combined.push({
+                    id: `showhn-${it.id}`,
+                    title: it.title.replace(/^Show HN:\s*/i, '').trim(),
+                    category,
+                    summary: extractSummary(it.text || '', it.title, 'Show HN', link, score),
+                    whyViral: buildDiscoverViralReasoning(category, sourceLabel, score),
+                    source: sourceLabel,
+                    link,
+                    pubDate: it.time ? new Date(it.time * 1000).toISOString() : new Date().toISOString(),
+                    isDiscover: true
+                  });
+                });
+              }
+            } catch (e) {}
+
+            // 3. Open Culture RSS via rss2json
+            try {
+              const ocUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(OPEN_CULTURE_RSS)}`;
+              const ocData = await fetchWithTimeout(ocUrl, 8000);
+              if (ocData.status === 'ok' && Array.isArray(ocData.items)) {
+                ocData.items.slice(0, 10).forEach(item => {
+                  const title = (item.title || 'Untitled').trim();
+                  const link = item.link || '#';
+                  const category = guessMediaCategory(title, 'Movies');
+                  combined.push({
+                    id: `oc-${item.guid || link}`,
+                    title,
+                    category,
+                    summary: extractSummary(item.description || item.content || '', title, 'Open Culture', link, null),
+                    whyViral: buildDiscoverViralReasoning(category, 'Open Culture', 0),
+                    source: 'Open Culture',
+                    link,
+                    pubDate: item.pubDate || new Date().toISOString(),
+                    isDiscover: true
+                  });
+                });
+              }
+            } catch (e) {}
+          }
+
+          if (combined.length > 0) {
+            combined.sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
+            state.discoverItems = combined;
+            persistDiscover();
+            showToast(booksOnly ? 'Loaded fresh books from Open Library!' : `ViralPulse updated with ${combined.length} live items!`, 'violet');
+          }
+        } finally {
+          isFetchingDiscover = false;
+          setDiscoverLoadingUI(false);
+          renderAll();
+        }
+      }
+
+      // =====================================================================
+      // UI Status & Render Helpers
+      // =====================================================================
+      function setLiveLoadingUI(loading) {
+        const btn = document.getElementById('refresh-live-btn');
+        if (btn) btn.disabled = loading;
+        document.getElementById('refresh-spinner')?.classList.toggle('hidden', !loading);
+        document.getElementById('refresh-icon')?.classList.toggle('hidden', loading);
+        const label = document.getElementById('refresh-btn-label');
+        if (label) label.textContent = loading ? 'Fetching...' : 'Refresh Live';
+        if (loading) updateStatusBadge('fetching');
+      }
+
+      function setDiscoverLoadingUI(loading) {
+        const btn = document.getElementById('refresh-discover-btn');
+        const booksBtn = document.getElementById('refresh-books-btn');
+        if (btn) btn.disabled = loading;
+        if (booksBtn) booksBtn.disabled = loading;
+        document.getElementById('discover-spinner')?.classList.toggle('hidden', !loading);
+        const label = document.getElementById('discover-btn-label');
+        if (label) label.textContent = loading ? 'Refreshing...' : 'Refresh All';
+      }
+
+      function updateStatusBadge(override) {
+        const status = override || state.lastStatus;
+        const badge = document.getElementById('status-badge');
+        const dot = document.getElementById('status-dot');
+        const text = document.getElementById('status-text');
+        const pulse = document.getElementById('header-pulse-ring');
+        const lastLabel = document.getElementById('last-updated-label');
+        if (!badge || !dot || !text) return;
+
+        if (status === 'fetching') {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border bg-amber-500/15 text-amber-300 border-amber-500/30';
+          dot.className = 'h-2 w-2 rounded-full bg-amber-400 animate-pulse';
+          text.textContent = 'Updating...';
+          pulse?.classList.remove('hidden');
+        } else if (status === 'live') {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+          dot.className = 'h-2 w-2 rounded-full bg-emerald-400';
+          text.textContent = 'Live';
+          pulse?.classList.add('hidden');
+        } else if (status === 'cached') {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border bg-sky-500/15 text-sky-300 border-sky-500/30';
+          dot.className = 'h-2 w-2 rounded-full bg-sky-400';
+          text.textContent = 'Cached';
+          pulse?.classList.add('hidden');
+        } else if (status === 'error') {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border bg-rose-500/15 text-rose-300 border-rose-500/30';
+          dot.className = 'h-2 w-2 rounded-full bg-rose-400';
+          text.textContent = 'Error / Rate-limited';
+          pulse?.classList.add('hidden');
+        } else {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border bg-slate-800 text-slate-300 border-slate-700';
+          dot.className = 'h-2 w-2 rounded-full bg-slate-500';
+          text.textContent = 'Ready';
+          pulse?.classList.add('hidden');
+        }
+
+        if (lastLabel && state.lastUpdated) {
+          lastLabel.textContent = `Last synced: ${new Date(state.lastUpdated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} (${formatTimeAgo(state.lastUpdated)})`;
+        }
+      }
+
+      function showErrorBanner(title, msg) {
+        document.getElementById('error-banner-title').textContent = title;
+        document.getElementById('error-banner-msg').textContent = msg;
+        document.getElementById('error-banner').classList.remove('hidden');
+      }
+
+      function hideErrorBanner() {
+        document.getElementById('error-banner').classList.add('hidden');
+      }
+
+      function updatePresetChipStyles() {
+        document.querySelectorAll('.preset-chip').forEach(chip => {
+          const key = chip.dataset.sourcePreset;
+          const active = state.sourceKey === key;
+          if (key === 'hn-top') {
+            chip.className = active
+              ? 'preset-chip px-3.5 py-2 rounded-xl text-xs font-semibold bg-orange-500/20 text-orange-300 border border-orange-500/40 transition'
+              : 'preset-chip px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-950 text-slate-300 border border-slate-800 hover:border-orange-500/40 transition';
+          } else if (key === 'viral-now') {
+            chip.className = active
+              ? 'preset-chip px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 transition'
+              : 'preset-chip px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-950 text-slate-300 border border-slate-800 hover:border-amber-500/40 transition';
+          } else if (key === 'sciencedaily') {
+            chip.className = active
+              ? 'preset-chip px-3.5 py-2 rounded-xl text-xs font-semibold bg-violet-500/20 text-violet-300 border border-violet-500/40 transition'
+              : 'preset-chip px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-950 text-slate-300 border border-slate-800 hover:border-violet-500/40 transition';
+          } else {
+            chip.className = active
+              ? 'preset-chip px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 transition'
+              : 'preset-chip px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-950 text-slate-300 border border-slate-800 hover:border-emerald-500/40 transition';
+          }
+        });
+      }
+
+      // =====================================================================
+      // Card Renderers (Using persistent snapshot checks)
+      // =====================================================================
+      function renderFeedCard(item, isSavedView = false) {
+        const isSaved = state.savedFeed.some(s => s.id === item.id);
+        const badgeStyles = {
+          hn: 'bg-orange-500/15 text-orange-300 border-orange-500/30',
+          viral: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+          news: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+          tech: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+          science: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
+          custom: 'bg-slate-800 text-slate-300 border-slate-700'
+        };
+        const badgeClass = badgeStyles[item.feedType] || badgeStyles.news;
+        const safeUrl = escapeHtml(item.link);
+        const strengthBadge = typeof item.signalStrength === 'number'
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35">Signal ${item.signalStrength}</span>`
+          : '';
+        const reasoningText = item.whyViral || buildRssViralReasoning(item.title, item.source, item.pubDate);
+
+        return `
+          <article class="animate-slide-in rounded-2xl bg-slate-900/95 border border-slate-800 p-4 sm:p-5 flex flex-col justify-between gap-4 hover:border-slate-700 transition">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${badgeClass}">${escapeHtml(item.source)}</span>
+                  ${strengthBadge}
+                  ${isSavedView ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">Feed</span>` : ''}
+                </div>
+                <span class="text-[11px] text-slate-400">${dateLabel(item)}</span>
+              </div>
+              <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="block text-[15px] sm:text-base font-semibold text-white hover:text-emerald-300 leading-snug transition">
+                ${escapeHtml(item.title)}
+              </a>
+              <div class="mt-2.5 rounded-xl bg-slate-950/80 border border-slate-800/90 border-l-2 border-l-emerald-500 px-3.5 py-2.5">
+                <p class="text-[13px] sm:text-sm text-slate-300 leading-relaxed line-clamp-3">${escapeHtml(item.summary)}</p>
+              </div>
+              <div class="mt-2.5 rounded-xl bg-amber-500/5 border border-amber-500/25 border-l-2 border-l-amber-400 px-3.5 py-2.5">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-amber-400 mb-1">⚡ Why It's Viral / Reasoning</p>
+                <p class="text-xs text-amber-100/90 leading-relaxed">${escapeHtml(reasoningText)}</p>
+              </div>
+            </div>
+            <div class="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-3">
+                <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400 hover:text-emerald-300 transition">
+                  Open Source ↗
+                </a>
+                ${item.commentsUrl ? `<a href="${escapeHtml(item.commentsUrl)}" target="_blank" rel="noopener noreferrer" class="text-xs text-slate-400 hover:text-orange-300 transition">Discussion</a>` : ''}
+              </div>
+              <button type="button" data-save-feed="${encodeURIComponent(item.id)}" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${isSaved ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700'}">
+                ${isSaved ? '★ Saved' : '☆ Save'}
+              </button>
+            </div>
+          </article>
+        `;
+      }
+
+      function renderMediaCard(item, isSavedView = false) {
+        const isSaved = state.savedMedia.some(s => s.id === item.id);
+        const badgeStyles = {
+          'Books': 'bg-violet-500/15 text-violet-300 border-violet-500/30',
+          'Movies': 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+          'Short Films': 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+          'AI Tools': 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+          'Builds': 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30'
+        };
+        const badgeClass = badgeStyles[item.category] || badgeStyles['Books'];
+        const coverThumb = item.coverUrl
+          ? `<img src="${escapeHtml(item.coverUrl)}" alt="" loading="lazy" class="w-12 h-16 object-cover rounded-lg border border-slate-700/80 shrink-0 bg-slate-950" onerror="this.style.display='none'" />`
+          : '';
+
+        return `
+          <article class="animate-slide-in rounded-2xl bg-slate-900/95 border border-slate-800 p-4 sm:p-5 flex flex-col justify-between gap-4 hover:border-violet-500/40 transition">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${badgeClass}">${escapeHtml(item.category)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">${escapeHtml(item.isDiscover ? (item.source || 'Discover') : 'Curated')}</span>
+                  ${isSavedView ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-violet-500/10 text-violet-300 border border-violet-500/25">Media</span>` : ''}
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] text-slate-400">${dateLabel(item)}</span>
+                  ${isSavedView ? '' : `<button type="button" data-delete-media="${encodeURIComponent(item.id)}" class="text-slate-500 hover:text-rose-400 text-xs px-1.5" title="Delete">✕</button>`}
+                </div>
+              </div>
+              <details data-card="${encodeURIComponent(item.id)}" ${openCards.has(item.id) ? 'open' : ''}>
+              <summary class="cursor-pointer text-[15px] font-bold text-white">${escapeHtml(item.title)}</summary>
+              <p class="text-xs text-slate-400 mt-1">${escapeHtml([item.genre, item.creator, item.where && 'Viral on: ' + item.where].filter(Boolean).join(' · '))}</p>
+              <div class="flex items-start gap-3 mt-2">
+                ${coverThumb}
+                <div class="min-w-0 flex-1">
+                  <div class="mt-2 rounded-xl bg-slate-950/80 border border-slate-800/90 border-l-2 border-l-emerald-500 px-3.5 py-2.5">
+                    <p class="text-[13px] sm:text-sm text-slate-300 leading-relaxed line-clamp-3">${escapeHtml(item.summary)}</p>
+                  </div>
+                </div>
+              </div>
+              ${item.whyViral ? `
+                <div class="mt-2.5 rounded-xl bg-amber-500/5 border border-amber-500/25 border-l-2 border-l-amber-400 px-3.5 py-2.5">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-amber-400 mb-1">⚡ Why It's Viral / Reasoning</p>
+                  <p class="text-xs text-amber-100/90 leading-relaxed">${escapeHtml(item.whyViral)}</p>
+                </div>` : ''}
+              </details>
+            </div>
+            <div class="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+              ${item.link && item.link !== '#'
+                ? `<a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-violet-400 hover:text-violet-300 transition">Open Link ↗</a>`
+                : `<span class="text-[11px] text-slate-500">No source link</span>`
+              }
+              <button type="button" data-save-media="${encodeURIComponent(item.id)}" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${isSaved ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700'}">
+                ${isSaved ? '★ Saved' : '☆ Save'}
+              </button>
+            </div>
+          </article>
+        `;
+      }
+
+      // =====================================================================
+      // Section Renderers
+      // =====================================================================
+      function getAllMedia() {
+        return [...state.curatedMedia, ...state.discoverItems];
+      }
+
+      function getFilteredMedia() {
+        const search = (document.getElementById('media-search-input').value || '').trim().toLowerCase();
+        return getAllMedia().filter(item => {
+          if (!onPlatform('media', item)) return false;
+          const matchCat = activeMediaFilter === 'All' || item.category === activeMediaFilter;
+          const matchSearch = !search || `${item.title} ${item.summary} ${item.whyViral || ''} ${item.category} ${item.source || ''} ${item.genre || ''} ${item.creator || ''} ${item.where || ''}`.toLowerCase().includes(search);
+          return matchCat && matchSearch;
+        });
+      }
+
+      function renderAll() {
+        document.getElementById('query-input').value = state.customQuery;
+        document.getElementById('time-select').value = state.timeWindow;
+        document.getElementById('toggle-strict-viral').checked = state.strictViral !== false;
+        document.getElementById('toggle-english-only').checked = state.englishOnly;
+        document.getElementById('toggle-no-drama').checked = state.noDrama;
+        document.getElementById('noise-list-input').value = state.noiseWords.join(', ');
+
+        updateStatusBadge();
+        updatePresetChipStyles();
+        renderFeed();
+        renderMedia();
+        renderWatchlist();
+        renderSaved();
+        renderSetup();
+
+        document.getElementById('tab-count-feed').textContent = state.items.length;
+        document.getElementById('tab-count-media').textContent = getAllMedia().length;
+        document.getElementById('tab-count-watchlist').textContent = state.watchlist.length;
+        document.getElementById('tab-count-saved').textContent = state.savedFeed.length + state.savedMedia.length;
+      }
+
+      function renderFeed() {
+        const container = document.getElementById('feed-container');
+        const filterText = (document.getElementById('local-filter-input').value || '').trim().toLowerCase();
+        const sortMode = document.getElementById('sort-select').value;
+
+        if (!state.items.length) {
+          document.getElementById('results-summary').textContent = '0 live stories';
+          container.innerHTML = `<div class="md:col-span-2 rounded-2xl bg-slate-900/50 border border-dashed border-slate-800 p-10 text-center text-xs text-slate-400">No stories loaded yet. Click <strong class="text-emerald-400">Refresh Live</strong> or pick a source preset above.</div>`;
+          return;
+        }
+
+        renderPlatforms('feed', state.items);
+        const list = state.items.filter(item => {
+          if (!onPlatform('feed', item)) return false;
+          if (!passesQualityFilters(`${item.title} ${item.summary}`)) return false;
+          if (!filterText) return true;
+          return `${item.title} ${item.summary} ${item.source}`.toLowerCase().includes(filterText);
+        });
+
+        list.sort((a, b) => {
+          if (sortMode === 'oldest') return new Date(a.pubDate) - new Date(b.pubDate);
+          if (sortMode === 'score') return (b.score || 0) - (a.score || 0);
+          if (sortMode === 'source') return (a.source || '').localeCompare(b.source || '');
+          return new Date(b.pubDate) - new Date(a.pubDate);
+        });
+
+        const hiddenCount = state.items.length - list.length;
+        document.getElementById('results-summary').textContent = `${list.length} ${list.length === 1 ? 'story' : 'stories'}${hiddenCount > 0 ? ` (${hiddenCount} filtered)` : ''}`;
+        container.innerHTML = list.length
+          ? list.map(i => renderFeedCard(i, false)).join('')
+          : `<div class="md:col-span-2 rounded-2xl bg-slate-900/50 border border-dashed border-slate-800 p-10 text-center text-xs text-slate-400">All stories are hidden by current filters.</div>`;
+      }
+
+      function renderMedia() {
+        const container = document.getElementById('media-container');
+        const all = getAllMedia();
+
+        if (!all.length) {
+          container.innerHTML = `<div class="md:col-span-2 rounded-2xl bg-slate-900/50 border border-dashed border-slate-800 p-10 text-center text-xs text-slate-400">Click <strong>Fetch Books</strong> or <strong>Refresh All</strong> to pull Open Library books, Show HN builds &amp; Open Culture films, or click <strong>+ Add Item</strong>.</div>`;
+          return;
+        }
+
+        renderPlatforms('media', all);
+        const list = getFilteredMedia();
+        container.innerHTML = list.length
+          ? list.map(i => renderMediaCard(i, false)).join('')
+          : `<div class="md:col-span-2 rounded-2xl bg-slate-900/50 border border-dashed border-slate-800 p-10 text-center text-xs text-slate-400">No ViralPulse items match this filter.</div>`;
+      }
+
+      function renderWatchlist() {
+        const container = document.getElementById('watchlist-container');
+        if (!state.watchlist.length) {
+          container.innerHTML = `<div class="sm:col-span-2 lg:col-span-3 rounded-2xl bg-slate-900/50 border border-dashed border-slate-800 p-10 text-center text-xs text-slate-400">No watchlist rules yet. Add a keyword or RSS URL above.</div>`;
+          return;
+        }
+        container.innerHTML = state.watchlist.map(w => `
+          <div class="rounded-2xl bg-slate-900/95 border border-slate-800 p-4 flex flex-col justify-between gap-3 hover:border-emerald-500/40 transition">
+            <div class="space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-xs font-semibold text-emerald-400">${escapeHtml(w.label || 'Rule')}</span>
+                <button type="button" data-delete-wl="${escapeHtml(w.id)}" class="text-slate-500 hover:text-rose-400 text-xs px-1" title="Remove">✕</button>
+              </div>
+              <p class="text-xs font-mono text-slate-300 break-words bg-slate-950 p-2.5 rounded-xl border border-slate-800">${escapeHtml(w.query)}</p>
+            </div>
+            <button type="button" data-run-wl="${escapeHtml(w.id)}" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 text-xs font-semibold text-slate-100 transition">
+              Run in Live Feed →
+            </button>
+          </div>
+        `).join('');
+      }
+
+      function renderSaved() {
+        const container = document.getElementById('saved-container');
+        const cards = [];
+
+        if (activeSavedFilter === 'All' || activeSavedFilter === 'feed') {
+          cards.push(...state.savedFeed.map(i => renderFeedCard(i, true)));
+        }
+        if (activeSavedFilter === 'All' || activeSavedFilter === 'media') {
+          cards.push(...state.savedMedia.map(i => renderMediaCard(i, true)));
+        }
+
+        container.innerHTML = cards.length
+          ? cards.join('')
+          : `<div class="md:col-span-2 rounded-2xl bg-slate-900/50 border border-dashed border-slate-800 p-10 text-center text-xs text-slate-400">No bookmarks yet. Click <strong>☆ Save</strong> on any Live Feed or ViralPulse card.</div>`;
+      }
+
+      function buildWatchlistGoogleNewsUrl() {
+        const kw = state.watchlist
+          .map(w => (w.query || '').trim())
+          .filter(q => q && !q.startsWith('http://') && !q.startsWith('https://'));
+        const query = kw.length ? kw.map(k => `(${k})`).join(' OR ') : '("AI" OR "science" OR "breakthrough")';
+        return `https://news.google.com/rss/search?q=${encodeURIComponent(query + ' when:' + state.timeWindow)}&hl=en-US&gl=US&ceid=US:en`;
+      }
+
+      function renderSetup() {
+        document.getElementById('setup-gnews-url').textContent = buildWatchlistGoogleNewsUrl();
+        const latest = state.items[0];
+        const payload = latest
+          ? {
+              username: 'Viral Radar Bot',
+              content: `🔥 **${latest.source}:** ${latest.title}\n> ${latest.summary}\n${latest.link}`
+            }
+          : {
+              username: 'Viral Radar Bot',
+              content: `🔥 **Trending:** {{title}}\n> {{summary}}\n{{link}}`
+            };
+        document.getElementById('setup-discord-json').textContent = JSON.stringify(payload, null, 2);
+      }
+
+      function openRandomModal() {
+        const pool = getFilteredMedia();
+        const content = document.getElementById('random-content');
+        if (!pool.length) {
+          content.innerHTML = `<p class="text-xs text-slate-400">No items in the current ViralPulse list yet. Click <strong>Fetch Books</strong> or <strong>Refresh All</strong> first.</p>`;
+        } else {
+          const pick = pool[Math.floor(Math.random() * pool.length)];
+          content.innerHTML = `
+            <div class="space-y-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-violet-500/15 text-violet-300 border border-violet-500/30">${escapeHtml(pick.category)}</span>
+                <span class="text-xs text-slate-400">${escapeHtml(pick.source || 'Curated')}</span>
+              </div>
+              <h4 class="text-base font-bold text-white leading-snug">${escapeHtml(pick.title)}</h4>
+              <p class="text-sm text-slate-300 leading-relaxed">${escapeHtml(pick.summary)}</p>
+              ${pick.whyViral ? `<div class="rounded-xl bg-amber-500/5 border border-amber-500/25 px-3.5 py-2.5"><p class="text-[10px] font-bold uppercase tracking-wider text-amber-400 mb-1">⚡ Why It's Viral</p><p class="text-xs text-amber-100/90">${escapeHtml(pick.whyViral)}</p></div>` : ''}
+              ${pick.link && pick.link !== '#' ? `<a href="${escapeHtml(pick.link)}" target="_blank" rel="noopener noreferrer" class="inline-block text-xs font-semibold text-violet-400 hover:text-violet-300">Open Link ↗</a>` : ''}
+            </div>
+          `;
+        }
+        const modal = document.getElementById('random-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      // =====================================================================
+      // Boot & Event Binding
+      // =====================================================================
+      document.addEventListener('DOMContentLoaded', async () => {
+        await store.init();
+        state = loadState();
+        document.getElementById('ai-media-btn').addEventListener('click', fetchAiMedia);
+        document.getElementById('expand-btn').addEventListener('click', () => { getFilteredMedia().forEach(i => openCards.add(i.id)); renderMedia(); });
+        document.getElementById('collapse-btn').addEventListener('click', () => { openCards.clear(); renderMedia(); });
+        let armed = 0;
+        document.getElementById('clear-media-btn').addEventListener('click', () => {
+          if (Date.now() - armed > 4000) { armed = Date.now(); showToast('Click Clear All again to remove all ViralPulse entries (Saved stays).', 'amber'); return; }
+          armed = 0; state.curatedMedia = []; state.discoverItems = []; openCards.clear();
+          persistCurated(); persistDiscover(); renderAll();
+        });
+        document.body.addEventListener('toggle', e => {
+          const k = e.target.dataset && e.target.dataset.card;
+          if (k) e.target.open ? openCards.add(decodeURIComponent(k)) : openCards.delete(decodeURIComponent(k));
+        }, true);
+        document.body.addEventListener('click', e => {
+          const p = e.target.closest('[data-platform]');
+          if (!p) return;
+          const kind = p.dataset.kind;
+          platformPick[kind] = platformPick[kind] === p.dataset.platform ? '' : p.dataset.platform;
+          kind === 'feed' ? renderFeed() : renderMedia();
+        });
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        document.getElementById('refresh-live-btn').addEventListener('click', fetchLiveFeed);
+        document.getElementById('refresh-discover-btn').addEventListener('click', () => fetchDiscoverMedia(false));
+        document.getElementById('refresh-books-btn').addEventListener('click', () => fetchDiscoverMedia(true));
+        document.getElementById('close-error-banner').addEventListener('click', hideErrorBanner);
+
+        // Random Pick Modal
+        const rModal = document.getElementById('random-modal');
+        const closeRandom = () => { rModal.classList.add('hidden'); rModal.classList.remove('flex'); };
+        document.getElementById('random-pick-btn').addEventListener('click', openRandomModal);
+        document.getElementById('reroll-random-btn').addEventListener('click', openRandomModal);
+        document.getElementById('close-random-modal').addEventListener('click', closeRandom);
+        document.getElementById('done-random-btn').addEventListener('click', closeRandom);
+
+        document.querySelectorAll('.preset-chip').forEach(chip => {
+          chip.addEventListener('click', () => {
+            state.sourceKey = chip.dataset.sourcePreset;
+            persistMeta();
+            updatePresetChipStyles();
+            fetchLiveFeed();
+          });
+        });
+
+        document.getElementById('search-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const q = document.getElementById('query-input').value.trim();
+          if (!q) { showToast('Enter a keyword query or RSS URL.', 'amber'); return; }
+          state.sourceKey = 'custom';
+          state.customQuery = q;
+          state.timeWindow = document.getElementById('time-select').value;
+          persistMeta();
+          updatePresetChipStyles();
+          fetchLiveFeed();
+        });
+
+        document.getElementById('local-filter-input').addEventListener('input', renderFeed);
+        document.getElementById('sort-select').addEventListener('change', renderFeed);
+        document.getElementById('media-search-input').addEventListener('input', renderMedia);
+        document.getElementById('toggle-strict-viral').addEventListener('change', (e) => {
+          state.strictViral = e.target.checked;
+          persistMeta();
+          if (state.sourceKey === 'viral-now') fetchLiveFeed();
+          else renderFeed();
+        });
+        document.getElementById('toggle-english-only').addEventListener('change', (e) => {
+          state.englishOnly = e.target.checked;
+          persistMeta();
+          renderFeed();
+        });
+        document.getElementById('toggle-no-drama').addEventListener('change', (e) => {
+          state.noDrama = e.target.checked;
+          persistMeta();
+          renderFeed();
+        });
+
+        document.querySelectorAll('.media-filter-chip').forEach(chip => {
+          chip.addEventListener('click', () => {
+            activeMediaFilter = chip.dataset.mediaFilter;
+            document.querySelectorAll('.media-filter-chip').forEach(c => {
+              const isAct = c.dataset.mediaFilter === activeMediaFilter;
+              c.className = isAct
+                ? 'media-filter-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-violet-500/20 text-violet-200 border border-violet-500/40 transition'
+                : 'media-filter-chip px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-slate-300 border border-slate-800 hover:border-violet-500/40 transition';
+            });
+            renderMedia();
+          });
+        });
+
+        document.querySelectorAll('.saved-filter-chip').forEach(chip => {
+          chip.addEventListener('click', () => {
+            activeSavedFilter = chip.dataset.savedFilter;
+            document.querySelectorAll('.saved-filter-chip').forEach(c => {
+              const isAct = c.dataset.savedFilter === activeSavedFilter;
+              c.className = isAct
+                ? 'saved-filter-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-500/40 transition'
+                : 'saved-filter-chip px-3 py-1.5 rounded-full text-xs font-medium bg-slate-950 text-slate-300 border border-slate-800 hover:border-amber-500/40 transition';
+            });
+            renderSaved();
+          });
+        });
+
+        // Snapshot Save / Delete / Run Watchlist handlers
+        document.body.addEventListener('click', (e) => {
+          const saveFeedBtn = e.target.closest('[data-save-feed]');
+          if (saveFeedBtn) {
+            const id = decodeURIComponent(saveFeedBtn.dataset.saveFeed);
+            const idx = state.savedFeed.findIndex(s => s.id === id);
+            if (idx >= 0) {
+              state.savedFeed.splice(idx, 1);
+              showToast('Removed from Saved.', 'amber');
+            } else {
+              const item = state.items.find(i => i.id === id);
+              if (item) {
+                state.savedFeed.unshift({ ...item });
+                showToast('Saved story snapshot!', 'emerald');
+              }
+            }
+            persistSaved();
+            renderAll();
+            return;
+          }
+
+          const saveMediaBtn = e.target.closest('[data-save-media]');
+          if (saveMediaBtn) {
+            const id = decodeURIComponent(saveMediaBtn.dataset.saveMedia);
+            const idx = state.savedMedia.findIndex(s => s.id === id);
+            if (idx >= 0) {
+              state.savedMedia.splice(idx, 1);
+              showToast('Removed from Saved.', 'amber');
+            } else {
+              const item = getAllMedia().find(m => m.id === id);
+              if (item) {
+                state.savedMedia.unshift({ ...item });
+                showToast('Saved ViralPulse snapshot!', 'violet');
+              }
+            }
+            persistSaved();
+            renderAll();
+            return;
+          }
+
+          const delMediaBtn = e.target.closest('[data-delete-media]');
+          if (delMediaBtn) {
+            const id = decodeURIComponent(delMediaBtn.dataset.deleteMedia);
+            state.curatedMedia = state.curatedMedia.filter(m => m.id !== id);
+            state.discoverItems = state.discoverItems.filter(m => m.id !== id);
+            persistDiscover();
+            state.savedMedia = state.savedMedia.filter(s => s.id !== id);
+            persistCurated();
+            persistSaved();
+            renderAll();
+            showToast('Deleted item.', 'amber');
+            return;
+          }
+
+          const delWlBtn = e.target.closest('[data-delete-wl]');
+          if (delWlBtn) {
+            const id = delWlBtn.dataset.deleteWl;
+            state.watchlist = state.watchlist.filter(w => w.id !== id);
+            persistWatchlist();
+            renderAll();
+            showToast('Watchlist rule removed.', 'amber');
+            return;
+          }
+
+          const runWlBtn = e.target.closest('[data-run-wl]');
+          if (runWlBtn) {
+            const found = state.watchlist.find(w => w.id === runWlBtn.dataset.runWl);
+            if (!found) return;
+            state.sourceKey = 'custom';
+            state.customQuery = found.query;
+            persistMeta();
+            switchTab('feed');
+            fetchLiveFeed();
+          }
+        });
+
+        const modal = document.getElementById('media-modal');
+        const openModal = () => { modal.classList.remove('hidden'); modal.classList.add('flex'); };
+        const closeModal = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+        document.getElementById('open-media-modal').addEventListener('click', openModal);
+        document.getElementById('close-media-modal').addEventListener('click', closeModal);
+        document.getElementById('cancel-media-modal').addEventListener('click', closeModal);
+
+        document.getElementById('add-media-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const newItem = {
+            id: 'curated-' + Date.now(),
+            title: document.getElementById('media-title').value.trim(),
+            category: document.getElementById('media-category').value,
+            summary: document.getElementById('media-summary').value.trim(),
+            whyViral: document.getElementById('media-viral-reason').value.trim(),
+            link: document.getElementById('media-link').value.trim(),
+            source: 'Curated',
+            genre: document.getElementById('media-genre').value.trim(),
+            creator: document.getElementById('media-creator').value.trim(),
+            pubDate: new Date().toISOString(),
+            isDiscover: false
+          };
+          state.curatedMedia.unshift(newItem);
+          persistCurated();
+          e.target.reset();
+          closeModal();
+          renderAll();
+          showToast(`Added "${newItem.title}" to ViralPulse!`, 'violet');
+        });
+
+        document.getElementById('watchlist-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const q = document.getElementById('watchlist-input').value.trim();
+          const label = document.getElementById('watchlist-label-input').value.trim() || 'Saved Rule';
+          if (!q) return;
+          state.watchlist.unshift({ id: 'wl-' + Date.now(), label, query: q });
+          document.getElementById('watchlist-input').value = '';
+          document.getElementById('watchlist-label-input').value = '';
+          persistWatchlist();
+          renderAll();
+          showToast('Added rule to Watchlist!', 'emerald');
+        });
+
+        document.getElementById('save-noise-list-btn').addEventListener('click', () => {
+          const raw = document.getElementById('noise-list-input').value;
+          state.noiseWords = raw.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+          persistMeta();
+          renderFeed();
+          showToast(`Saved ${state.noiseWords.length} exclusion keywords.`, 'emerald');
+        });
+
+        document.getElementById('copy-gnews-url-btn').addEventListener('click', () => {
+          copyText(buildWatchlistGoogleNewsUrl(), 'Google News RSS URL copied!');
+        });
+        document.getElementById('copy-discord-btn').addEventListener('click', () => {
+          copyText(document.getElementById('setup-discord-json').textContent, 'Discord JSON copied!');
+        });
+
+        document.getElementById('export-json-btn').addEventListener('click', () => {
+          const bundle = { exportedAt: new Date().toISOString(), ...state };
+          const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'viralpulse-final-backup.json';
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Exported JSON backup!', 'emerald');
+        });
+
+        document.getElementById('import-json-btn').addEventListener('click', () => {
+          document.getElementById('import-json-input').click();
+        });
+
+        document.getElementById('import-json-input').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const p = JSON.parse(ev.target.result);
+              if (Array.isArray(p.items)) { state.items = p.items; persistItems(); }
+              if (Array.isArray(p.discoverItems)) { state.discoverItems = p.discoverItems; persistDiscover(); }
+              if (Array.isArray(p.curatedMedia)) { state.curatedMedia = p.curatedMedia; persistCurated(); }
+              if (Array.isArray(p.watchlist)) { state.watchlist = p.watchlist; persistWatchlist(); }
+              if (Array.isArray(p.noiseWords)) { state.noiseWords = p.noiseWords; persistMeta(); }
+              if (Array.isArray(p.savedFeed)) { state.savedFeed = p.savedFeed.filter(x => x && typeof x === 'object'); }
+              if (Array.isArray(p.savedMedia)) { state.savedMedia = p.savedMedia.filter(x => x && typeof x === 'object'); }
+              persistSaved();
+              renderAll();
+              showToast('Backup JSON imported!', 'emerald');
+            } catch (err) {
+              showToast('Invalid JSON backup file.', 'rose');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('clear-storage-btn').addEventListener('click', () => {
+          Object.values(KEYS).forEach(k => store.removeItem(k));
+          state = loadState();
+          hideErrorBanner();
+          renderAll();
+          showToast('Local storage cleared.', 'amber');
+        });
+
+        // Initial render + non-blocking auto-fetch
+        renderAll();
+        if (!state.items.length) fetchLiveFeed();
+        if (!state.discoverItems.length) fetchDiscoverMedia(false);
+      });
+    })();
+  </script>
+</body>
+</html>
