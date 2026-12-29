@@ -96,7 +96,7 @@ const defaults = () => ({
 const safeUrl = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; } };
 const places = i => String(i.where || '').split(',').map(x => x.trim()).filter(Boolean);
 
-const TEXT = ['id', 'title', 'summary', 'why', 'source', 'category', 'genre', 'creator', 'where', 'pubDate', 'label', 'query'];
+const TEXT = ['id', 'title', 'summary', 'why', 'source', 'category', 'genre', 'creator', 'where', 'pubDate', 'fetched', 'label', 'query'];
 /** Validate anything read from disk or storage. Also reads backups from the old single-file app. */
 function cleanItem(raw) {
   if (!raw || typeof raw !== 'object') return null;
@@ -182,33 +182,35 @@ const twice = (key, message) => { if (Date.now() - (armed[key] || 0) < 5000) ret
 const banner = message => { $('banner').textContent = message; $('banner').hidden = !message; };
 
 const TOPICS = {
-  'viral-now': 'stories going viral today or yesterday across social media, tech, AI, world news and video',
+  'viral-now': 'stories going viral today or yesterday across social media: reels, short videos, songs and audio clips, plus the news people are talking about most',
   tech: 'the most talked about technology and AI stories of today and yesterday',
   world: 'the biggest world news stories of today and yesterday',
   science: 'the most shared science discoveries of today and yesterday',
   entertainment: 'entertainment going viral today or yesterday: videos, reels, movies, music'
 };
-const since = () => new Date(Date.now() - 864e5).toLocaleDateString('en-CA');
-const recent = date => String(date || '').slice(0, 10) >= since();
+const DAYS = 1; // days before today: 1 = today and yesterday
+const since = (days = DAYS) => new Date(Date.now() - days * 864e5).toLocaleDateString('en-CA');
+// Undated results are kept, and age out from the day they were fetched.
+const recent = item => String(item.pubDate || item.fetched || '').slice(0, 10) >= since();
 const claudeSample = window.claude && window.claude.use ? window.claude.use('sample') : Promise.resolve(null);
-async function search(topic, categories) {
+async function search(topic, categories, days = DAYS) {
   const sample = await claudeSample;
   if (!sample || !(await sample.limits()).webSearch) throw new Error('Live search is not available here. Open this page inside Claude while signed in.');
   let text;
   try {
-    ({ text } = await sample(`Today is ${new Date().toDateString()}. Search the web for ${topic}. Only include items your search results support, published on or after ${since()}. Skip anything older or undated. Reply with ONLY a JSON array of up to 8 items: {"title":"","why":"why it is being shared, max 25 words","category":"one of ${categories.join(', ')}","where":"platforms named in the results, else empty","date":"YYYY-MM-DD, else empty","url":"source link"}`, { webSearch: true, cache: false }));
+    ({ text } = await sample(`Today is ${new Date().toDateString()}. Search the web for ${topic}. Only include items your search results support, published on or after ${since(days)}. Skip anything older. If an item is clearly current but has no date, include it with an empty date. Reply with ONLY a JSON array of up to 8 items: {"title":"","why":"why it is being shared, max 25 words","category":"one of ${categories.join(', ')}","where":"platforms named in the results, else empty","date":"YYYY-MM-DD, else empty","url":"source link"}`, { webSearch: true, cache: false }));
   } catch (e) {
     throw new Error(e.code === 'rate_limited' ? 'Usage limit reached. Try again later.' : `Search did not run: ${e.message || e.code}`);
   }
   const items = (text.match(/\{[^{}]*\}/g) || []).flatMap(t => {
     try {
       const i = JSON.parse(t), url = safeUrl(i.url);
-      if (!i.title || !url || !Date.parse(i.date) || !recent(i.date)) return [];
+      if (!i.title || !url || (Date.parse(i.date) && String(i.date).slice(0, 10) < since(days))) return [];
       return [{ id: url + '|' + i.title, title: String(i.title), link: url, why: String(i.why || ''), summary: '', category: String(i.category || ''),
-        where: String(i.where || ''), pubDate: Date.parse(i.date) ? i.date : '', source: 'Web search' }];
+        where: String(i.where || ''), pubDate: Date.parse(i.date) ? i.date : '', fetched: since(0), source: 'Web search' }];
     } catch { return []; }
   });
-  if (!items.length) throw new Error('Nothing found from today or yesterday. Try again.');
+  if (!items.length) throw new Error('Nothing recent found. Try again.');
   return items;
 }
 
@@ -226,7 +228,7 @@ function refreshFeed() {
     banner('');
     const topic = s.source === 'custom' ? `news about: ${s.q} (from ${s.window === '6h' ? 'the last 6 hours' : 'today and yesterday'})` : TOPICS[s.source] || TOPICS['viral-now'];
     banner('Searching the web. This can take a minute.');
-    const items = await search(topic + (s.strict ? '. Only stories reported by more than one outlet or with clear large engagement' : ''), ['Social', 'Tech', 'AI', 'World', 'Science', 'Video']);
+    const items = await search(topic + (s.strict ? '. Only stories reported by more than one outlet or with clear large engagement' : ''), ['Social', 'Tech', 'AI', 'World', 'Science', 'Video', 'Reels', 'Audio'], s.source === 'custom' ? 1 : DAYS);
     if (id !== feedRequest) return;
     state.items = items; s.synced = new Date().toISOString(); save(); banner('');
   });
@@ -235,14 +237,23 @@ function refreshFeed() {
 function refreshMedia(button, kind) {
   return busy(button, async () => {
     banner('Searching the web. This can take a minute.');
-    const fresh = await search(kind === 'books' ? 'books people are talking about today or yesterday' : 'videos, reels, books, songs, podcasts, movies, short films, webcomics, games, AI tools and indie builds widely shared today or yesterday', kind === 'books' ? ['Books'] : CATEGORIES);
+    // Separate searches, so one kind of media cannot crowd out the others.
+    const groups = kind === 'books' ? [['books people are talking about today or yesterday', ['Books']]] : [
+      ['reels and short videos going viral today or yesterday', ['Reels & Shorts', 'Videos']],
+      ['songs, music, audio clips and podcasts trending today or yesterday', ['Audio']],
+      ['books, movies, short films, webcomics, games, AI tools and indie builds widely shared today or yesterday', CATEGORIES.filter(c => !['Reels & Shorts', 'Videos', 'Audio'].includes(c))]
+    ];
+    const results = await Promise.allSettled(groups.map(g => search(g[0] + '. Only what people are actually talking about, with clear large engagement or coverage by more than one outlet', g[1])));
+    const fresh = results.flatMap(r => r.value || []);
+    const failed = results.find(r => r.status === 'rejected');
+    if (!fresh.length) throw failed.reason;
     const ids = new Set(fresh.map(i => i.id));
     state.media = [...fresh, ...state.media.filter(i => !ids.has(i.id))].slice(0, 100);
-    save(); banner(''); toast(`Items loaded: ${fresh.length}`);
+    save(); banner(failed ? `Some searches failed. ${failed.reason.message}` : ''); toast(`Items loaded: ${fresh.length}`);
   });
 }
 
-const allMedia = () => [...state.curated, ...state.media.filter(i => recent(i.pubDate))];
+const allMedia = () => [...state.curated, ...state.media.filter(i => recent(i))];
 const shownMedia = () => allMedia().filter(i => (view.category === 'All' || i.category === view.category)
   && (!view.platform.media || places(i).includes(view.platform.media)) && matches(i, $('media-search').value));
 
@@ -295,7 +306,7 @@ function render() {
   $('synced').textContent = s.synced ? `Last synced ${ago(s.synced)}` : 'Not synced yet';
 
   platforms('feed', state.items);
-  const feed = sortItems(state.items.filter(i => recent(i.pubDate) && passes(i, s) && matches(i, $('filter').value) && (!view.platform.feed || places(i).includes(view.platform.feed))), $('sort').value);
+  const feed = sortItems(state.items.filter(i => recent(i) && passes(i, s) && matches(i, $('filter').value) && (!view.platform.feed || places(i).includes(view.platform.feed))), $('sort').value);
   $('count').textContent = `${feed.length} shown, ${state.items.length - feed.length} filtered`;
   fill('feed', feed.map(i => card(i, 'savedFeed')), state.items.length ? 'All stories are hidden by filters.' : 'No stories yet. Press Refresh.');
 
@@ -335,7 +346,7 @@ function randomPick() {
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { view.tab = b.dataset.tab; render(); });
 document.querySelectorAll('[data-source]').forEach(b => b.onclick = () => { state.settings.source = b.dataset.source; save(); render(); refreshFeed(); });
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
-$('refresh').onclick = refreshFeed;
+$('refresh').onclick = e => view.tab === 'media' ? refreshMedia(e.target, 'all') : refreshFeed();
 $('search-form').onsubmit = e => {
   e.preventDefault();
   Object.assign(state.settings, { source: 'custom', q: $('query').value.trim(), window: $('window').value });
