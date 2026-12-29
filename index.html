@@ -182,13 +182,13 @@ const twice = (key, message) => { if (Date.now() - (armed[key] || 0) < 5000) ret
 const banner = message => { $('banner').textContent = message; $('banner').hidden = !message; };
 
 const TOPICS = {
-  'viral-now': 'stories going viral this week across social media, tech, AI, world news and video',
-  tech: 'the most talked about technology and AI stories of the past week',
-  world: 'the biggest world news stories of the past week',
-  science: 'the most shared science discoveries of the past week',
-  entertainment: 'entertainment going viral this week: videos, reels, movies, music'
+  'viral-now': 'stories going viral today or yesterday across social media, tech, AI, world news and video',
+  tech: 'the most talked about technology and AI stories of today and yesterday',
+  world: 'the biggest world news stories of today and yesterday',
+  science: 'the most shared science discoveries of today and yesterday',
+  entertainment: 'entertainment going viral today or yesterday: videos, reels, movies, music'
 };
-const DAYS = 7;
+const DAYS = 1; // days before today: 1 = today and yesterday
 const since = (days = DAYS) => new Date(Date.now() - days * 864e5).toLocaleDateString('en-CA');
 // Undated results are kept, and age out from the day they were fetched.
 const recent = item => String(item.pubDate || item.fetched || '').slice(0, 10) >= since();
@@ -238,10 +238,10 @@ function refreshMedia(button, kind) {
   return busy(button, async () => {
     banner('Searching the web. This can take a minute.');
     // Separate searches, so one kind of media cannot crowd out the others.
-    const groups = kind === 'books' ? [['books people are talking about this week', ['Books']]] : [
-      ['reels and short videos going viral this week', ['Reels & Shorts', 'Videos']],
-      ['songs, music, audio clips and podcasts trending this week', ['Audio']],
-      ['books, movies, short films, webcomics, games, AI tools and indie builds widely shared this week', CATEGORIES.filter(c => !['Reels & Shorts', 'Videos', 'Audio'].includes(c))]
+    const groups = kind === 'books' ? [['books people are talking about today or yesterday', ['Books']]] : [
+      ['reels and short videos going viral today or yesterday', ['Reels & Shorts', 'Videos']],
+      ['songs, music, audio clips and podcasts trending today or yesterday', ['Audio']],
+      ['books, movies, short films, webcomics, games, AI tools and indie builds widely shared today or yesterday', CATEGORIES.filter(c => !['Reels & Shorts', 'Videos', 'Audio'].includes(c))]
     ];
     const results = await Promise.allSettled(groups.map(g => search(...g)));
     const fresh = results.flatMap(r => r.value || []);
