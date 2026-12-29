@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ripple</title>
+<meta name="claude:search" content="Ripple is a viral news and media tracker. It searches the web for what is being shared now, with filters, a watchlist and saved bookmarks, in a dark card layout.">
+<style>
+:root { --bg: #020617; --card: #0f172a; --line: #273449; --text: #f1f5f9; --muted: #94a3b8; --accent: #34d399; --violet: #a78bfa; color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+header { position: sticky; top: 0; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 16px; z-index: 2; }
+header, main { max-width: 1100px; margin-inline: auto; }
+main { padding: 16px; }
+h1 { margin: 0; font-size: 22px; } h1 span { color: var(--violet); }
+h2 { font-size: 16px; } h3 { margin: 6px 0; font-size: 16px; }
+a { color: var(--accent); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.between { justify-content: space-between; }
+nav { flex-wrap: nowrap; overflow-x: auto; margin-bottom: 0; }
+button, input, select, textarea { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; max-width: 100%; }
+button { cursor: pointer; white-space: nowrap; } button:disabled { opacity: .5; cursor: wait; }
+.primary { background: var(--accent); color: #022c22; font-weight: 600; }
+[aria-pressed=true], [aria-selected=true] { border-color: var(--accent); color: var(--accent); }
+:focus-visible { outline: 3px solid var(--violet); outline-offset: 2px; }
+input:not([type=checkbox]) { flex: 1; min-width: 160px; }
+textarea, #media-search { width: 100%; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; margin: 12px 0; }
+article { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; overflow-wrap: anywhere; }
+article img { width: 64px; border-radius: 6px; }
+summary { cursor: pointer; font-weight: 600; margin: 6px 0; }
+.why { border-left: 3px solid #fbbf24; padding-left: 10px; }
+.muted, small { color: var(--muted); font-size: 13px; }
+.badge { font-size: 12px; color: var(--muted); }
+pre { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#banner { border: 1px solid #f87171; border-radius: 8px; padding: 10px 12px; }
+dialog { width: min(480px, 92vw); background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 14px; }
+dialog label { display: flex; flex-direction: column; margin-bottom: 8px; }
+dialog::backdrop { background: #000a; }
+#toasts { position: fixed; right: 16px; bottom: 16px; z-index: 3; }
+.toast { background: var(--card); border: 1px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin-top: 8px; max-width: 320px; }
+</style>
+</head>
+<body>
+<header>
+<div class="row between"><h1>Rip<span>ple</span></h1><span class="row"><small id="synced"></small><button type="button" id="refresh" class="primary">Refresh</button></span></div>
+<nav role="tablist" class="row"><button type="button" role="tab" data-tab="feed" aria-controls="panel-feed">Live Feed <span id="n-feed" class="badge">0</span></button><button type="button" role="tab" data-tab="media" aria-controls="panel-media">ViralPulse <span id="n-media" class="badge">0</span></button><button type="button" role="tab" data-tab="watchlist" aria-controls="panel-watchlist">Watchlist <span id="n-watchlist" class="badge">0</span></button><button type="button" role="tab" data-tab="saved" aria-controls="panel-saved">Saved <span id="n-saved" class="badge">0</span></button><button type="button" role="tab" data-tab="setup" aria-controls="panel-setup">Setup &amp; Export</button></nav>
+</header>
+<main>
+<p id="banner" role="alert" hidden></p>
+<section id="panel-feed" role="tabpanel">
+<div class="row"><button type="button" class="chip" data-source="viral-now">Viral Now</button><button type="button" class="chip" data-source="tech">Tech & AI</button><button type="button" class="chip" data-source="world">World</button><button type="button" class="chip" data-source="science">Science</button><button type="button" class="chip" data-source="entertainment">Entertainment</button></div>
+<form id="search-form" class="row"><input id="query" aria-label="Search words" placeholder="Search words"><select id="window" aria-label="Time window"><option>6h</option><option selected>1d</option></select><button>Run custom</button></form>
+<div class="row"><input id="filter" aria-label="Filter stories" placeholder="Filter stories"><select id="sort" aria-label="Sort"><option value="score">Signal strength</option><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="source">Source</option></select>
+<label><input type="checkbox" id="strict"> Strict mode</label><label><input type="checkbox" id="english"> English only</label><label><input type="checkbox" id="no-drama"> No drama</label><small id="count"></small></div>
+<div id="feed-platforms" class="row"></div><div id="feed" class="grid"></div>
+</section>
+<section id="panel-media" role="tabpanel" hidden>
+<div class="row"><button type="button" id="fetch-media">Refresh all</button><button type="button" id="fetch-books">Fetch books</button><button type="button" id="random">Random pick</button><button type="button" id="add">Add item</button><button type="button" id="expand">Expand all</button><button type="button" id="collapse">Collapse all</button><button type="button" id="clear-media">Clear all</button></div>
+<input id="media-search" aria-label="Search entries" placeholder="Search titles, creators, genres">
+<div id="categories" class="row"></div><div id="media-platforms" class="row"></div><div id="media" class="grid"></div>
+</section>
+<section id="panel-watchlist" role="tabpanel" hidden>
+<form id="rule-form" class="row"><input id="rule-query" aria-label="Search words" placeholder="Search words" required><input id="rule-label" aria-label="Label" placeholder="Label (optional)"><button>Add rule</button></form>
+<div id="rules" class="grid"></div>
+<label for="noise">Excluded words (comma separated)</label><textarea id="noise" rows="3"></textarea><button type="button" id="save-noise">Save list</button>
+</section>
+<section id="panel-saved" role="tabpanel" hidden><div id="saved-filter" class="row"></div><div id="saved" class="grid"></div></section>
+<section id="panel-setup" role="tabpanel" hidden>
+<h2>Google News RSS URL</h2><pre id="news-url"></pre><button type="button" id="copy-url">Copy URL</button>
+<h2>Discord webhook payload</h2><pre id="discord"></pre><button type="button" id="copy-discord">Copy JSON</button>
+<h2>Backup</h2><div class="row"><button type="button" id="export">Export JSON</button><label>Import JSON <input type="file" id="import" accept="application/json"></label></div>
+<h2>Sources</h2><p>Claude web search. It uses your Claude usage limits.</p>
+<button type="button" id="wipe">Erase all data</button>
+</section>
+</main>
+<dialog id="add-dialog" aria-label="Add item"><form id="add-form">
+<label>Title <input name="title" required></label><label>Category <select name="category" id="category-select"></select></label>
+<label>Genre <input name="genre"></label><label>Creator / Year <input name="creator"></label>
+<label>Summary <textarea name="summary" required></textarea></label><label>Why it went viral <textarea name="why" required></textarea></label>
+<label>Source link <input name="link" type="url"></label>
+<div class="row"><button class="primary">Save</button><button type="button" data-close>Cancel</button></div></form></dialog>
+<dialog id="random-dialog" aria-label="Random pick"><div id="random-body"></div><div class="row"><button type="button" id="reroll">Pick another</button><button type="button" data-close>Close</button></div></dialog>
+<div id="toasts" role="status"></div>
+<script type="module">
+const CATEGORIES = ['Books', 'Movies', 'Short Films', 'Reels & Shorts', 'Videos', 'Audio', 'Webcomics', 'Interactive & Games', 'AI Tools', 'Builds'];
+const NOISE = ['bigg boss', 'bollywood', 'gossip', 'divorce', 'scandal', 'feud', 'viral dance', 'tiktok drama', 'astro', 'horoscope', 'celebrity feud', 'reality tv', 'dating rumor', 'kardashian'];
+const NON_LATIN = /[\u0400-\u04FF\u0600-\u06FF\u0900-\u097F\u0B80-\u0BFF\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]/;
+
+const defaults = () => ({
+  settings: { source: 'viral-now', q: '', window: '1d', strict: true, english: true, noDrama: true, noise: [...NOISE], synced: '' },
+  items: [], media: [], curated: [], watchlist: [], savedFeed: [], savedMedia: []
+});
+
+const safeUrl = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; } };
+const places = i => String(i.where || '').split(',').map(x => x.trim()).filter(Boolean);
+
+const TEXT = ['id', 'title', 'summary', 'why', 'source', 'category', 'genre', 'creator', 'where', 'pubDate', 'label', 'query'];
+/** Validate anything read from disk or storage. Also reads backups from the old single-file app. */
+function cleanItem(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const out = {};
+  for (const k of TEXT) if (typeof raw[k] === 'string') out[k] = raw[k].slice(0, 2000);
+  if (!out.why && typeof raw.whyViral === 'string') out.why = raw.whyViral.slice(0, 2000);
+  for (const [k, v] of [['link', raw.link], ['discussion', raw.discussion || raw.commentsUrl], ['cover', raw.cover || raw.coverUrl]]) {
+    const url = typeof v === 'string' ? safeUrl(v) : '';
+    if (url) out[k] = url;
+  }
+  if (Number.isFinite(raw.score) && raw.score) out.score = raw.score;
+  return out.id && (out.title || out.query) ? out : null;
+}
+
+function sanitize(data) {
+  const out = defaults();
+  if (!data || typeof data !== 'object') throw new Error('Not a backup file');
+  const s = { ...data, ...data.settings }, t = out.settings;
+  const pick = (to, ...values) => { const v = values.find(x => typeof x === typeof t[to]); if (v !== undefined) t[to] = v; };
+  pick('source', s.source, s.sourceKey); pick('q', s.q, s.customQuery); pick('window', s.window, s.timeWindow);
+  pick('strict', s.strict, s.strictViral); pick('english', s.english, s.englishOnly); pick('noDrama', s.noDrama); pick('synced', s.synced);
+  const noise = s.noise || s.noiseWords;
+  if (Array.isArray(noise)) t.noise = noise.filter(x => typeof x === 'string').slice(0, 200);
+  const lists = { items: data.items, media: data.media || data.discoverItems, curated: data.curated || data.curatedMedia, watchlist: data.watchlist, savedFeed: data.savedFeed, savedMedia: data.savedMedia };
+  for (const [k, v] of Object.entries(lists)) if (Array.isArray(v)) out[k] = v.slice(0, 500).map(cleanItem).filter(Boolean);
+  return out;
+}
+
+function passes(item, settings) {
+  const text = `${item.title} ${item.summary || ''}`;
+  if (settings.english && NON_LATIN.test(text)) return false;
+  return !(settings.noDrama && settings.noise.some(w => w.trim() && text.toLowerCase().includes(w.trim().toLowerCase())));
+}
+
+const matches = (i, q) => !q || [i.title, i.summary, i.why, i.source, i.category, i.genre, i.creator, i.where].join(' ').toLowerCase().includes(q.toLowerCase());
+
+function sortItems(list, mode) {
+  const time = i => Date.parse(i.pubDate) || 0;
+  return [...list].sort({
+    newest: (a, b) => time(b) - time(a), oldest: (a, b) => time(a) - time(b),
+    score: (a, b) => (b.score || 0) - (a.score || 0), source: (a, b) => (a.source || '').localeCompare(b.source || '')
+  }[mode] || (() => 0));
+}
+
+function newsUrl(watchlist, window) {
+  const words = watchlist.map(w => (w.query || '').trim()).filter(q => q && !/^https?:\/\//i.test(q));
+  const query = words.length ? words.map(w => `(${w})`).join(' OR ') : '("AI" OR "science" OR "breakthrough")';
+  return `https://news.google.com/rss/search?q=${encodeURIComponent(`${query} when:${window}`)}&hl=en-US&gl=US&ceid=US:en`;
+}
+
+function ago(date) {
+  const t = Date.parse(date);
+  if (!t) return 'Date unknown';
+  const m = Math.max(0, Math.floor((Date.now() - t) / 60000));
+  return m < 1 ? 'Just now' : m < 60 ? `${m}m ago` : m < 1440 ? `${Math.floor(m / 60)}h ago` : `${Math.floor(m / 1440)}d ago`;
+}
+
+const KEY = 'ripple-v1';
+const $ = id => document.getElementById(id);
+/** Build DOM nodes. Strings always become text, never HTML. */
+function h(tag, props = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null && v !== '') el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...kids.flat(Infinity).filter(Boolean));
+  return el;
+}
+
+let state = defaults();
+try { const raw = localStorage.getItem(KEY); if (raw) state = sanitize(JSON.parse(raw)); } catch { /* unreadable: start fresh */ }
+const view = { tab: 'feed', category: 'All', saved: 'All', platform: { feed: '', media: '' }, open: new Set() };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { toast('Could not save: browser storage is full or blocked.'); } };
+
+function toast(message) {
+  const el = h('div', { class: 'toast' }, message);
+  $('toasts').append(el);
+  setTimeout(() => el.remove(), 5000);
+}
+const armed = {};
+const twice = (key, message) => { if (Date.now() - (armed[key] || 0) < 5000) return true; armed[key] = Date.now(); toast(message); return false; };
+const banner = message => { $('banner').textContent = message; $('banner').hidden = !message; };
+
+const TOPICS = {
+  'viral-now': 'stories going viral today or yesterday across social media, tech, AI, world news and video',
+  tech: 'the most talked about technology and AI stories of today and yesterday',
+  world: 'the biggest world news stories of today and yesterday',
+  science: 'the most shared science discoveries of today and yesterday',
+  entertainment: 'entertainment going viral today or yesterday: videos, reels, movies, music'
+};
+const since = () => new Date(Date.now() - 864e5).toLocaleDateString('en-CA');
+const recent = date => String(date || '').slice(0, 10) >= since();
+const claudeSample = window.claude && window.claude.use ? window.claude.use('sample') : Promise.resolve(null);
+async function search(topic, categories) {
+  const sample = await claudeSample;
+  if (!sample || !(await sample.limits()).webSearch) throw new Error('Live search is not available here. Open this page inside Claude while signed in.');
+  let text;
+  try {
+    ({ text } = await sample(`Today is ${new Date().toDateString()}. Search the web for ${topic}. Only include items your search results support, published on or after ${since()}. Skip anything older or undated. Reply with ONLY a JSON array of up to 8 items: {"title":"","why":"why it is being shared, max 25 words","category":"one of ${categories.join(', ')}","where":"platforms named in the results, else empty","date":"YYYY-MM-DD, else empty","url":"source link"}`, { webSearch: true, cache: false }));
+  } catch (e) {
+    throw new Error(e.code === 'rate_limited' ? 'Usage limit reached. Try again later.' : `Search did not run: ${e.message || e.code}`);
+  }
+  const items = (text.match(/\{[^{}]*\}/g) || []).flatMap(t => {
+    try {
+      const i = JSON.parse(t), url = safeUrl(i.url);
+      if (!i.title || !url || !Date.parse(i.date) || !recent(i.date)) return [];
+      return [{ id: url + '|' + i.title, title: String(i.title), link: url, why: String(i.why || ''), summary: '', category: String(i.category || ''),
+        where: String(i.where || ''), pubDate: Date.parse(i.date) ? i.date : '', source: 'Web search' }];
+    } catch { return []; }
+  });
+  if (!items.length) throw new Error('Nothing found from today or yesterday. Try again.');
+  return items;
+}
+
+async function busy(button, work) {
+  button.disabled = true; button.setAttribute('aria-busy', 'true');
+  try { await work(); } catch (e) { banner(e.message); }
+  button.disabled = false; button.removeAttribute('aria-busy');
+  render();
+}
+
+let feedRequest = 0;
+function refreshFeed() {
+  const id = ++feedRequest, s = state.settings;
+  return busy($('refresh'), async () => {
+    banner('');
+    const topic = s.source === 'custom' ? `news about: ${s.q} (from ${s.window === '6h' ? 'the last 6 hours' : 'today and yesterday'})` : TOPICS[s.source] || TOPICS['viral-now'];
+    banner('Searching the web. This can take a minute.');
+    const items = await search(topic + (s.strict ? '. Only stories reported by more than one outlet or with clear large engagement' : ''), ['Social', 'Tech', 'AI', 'World', 'Science', 'Video']);
+    if (id !== feedRequest) return;
+    state.items = items; s.synced = new Date().toISOString(); save(); banner('');
+  });
+}
+
+function refreshMedia(button, kind) {
+  return busy(button, async () => {
+    banner('Searching the web. This can take a minute.');
+    const fresh = await search(kind === 'books' ? 'books people are talking about today or yesterday' : 'videos, reels, books, songs, podcasts, movies, short films, webcomics, games, AI tools and indie builds widely shared today or yesterday', kind === 'books' ? ['Books'] : CATEGORIES);
+    const ids = new Set(fresh.map(i => i.id));
+    state.media = [...fresh, ...state.media.filter(i => !ids.has(i.id))].slice(0, 100);
+    save(); banner(''); toast(`Items loaded: ${fresh.length}`);
+  });
+}
+
+const allMedia = () => [...state.curated, ...state.media.filter(i => recent(i.pubDate))];
+const shownMedia = () => allMedia().filter(i => (view.category === 'All' || i.category === view.category)
+  && (!view.platform.media || places(i).includes(view.platform.media)) && matches(i, $('media-search').value));
+
+function toggleSaved(list, item) {
+  const at = state[list].findIndex(s => s.id === item.id);
+  at >= 0 ? state[list].splice(at, 1) : state[list].unshift({ ...item });
+  save(); render();
+}
+
+const link = (url, text, cls) => safeUrl(url) ? h('a', { href: safeUrl(url), target: '_blank', rel: 'noopener noreferrer', class: cls }, text) : null;
+
+function card(item, list, inSaved) {
+  const isSaved = state[list].some(s => s.id === item.id), media = list === 'savedMedia';
+  const meta = [item.category, item.source, item.score && `Signal ${item.score}`].filter(Boolean).join(' · ');
+  const body = [
+    item.cover && h('img', { src: item.cover, alt: '', loading: 'lazy' }),
+    (item.genre || item.creator) && h('p', { class: 'muted' }, [item.genre, item.creator].filter(Boolean).join(' · ')),
+    item.summary && item.summary !== item.why && h('p', {}, item.summary),
+    item.why && h('p', { class: 'why' }, h('strong', {}, 'Why it is here: '), item.why),
+    item.where && h('p', { class: 'muted' }, `Viral on: ${item.where}`)
+  ];
+  const details = media ? h('details', { open: view.open.has(item.id), ontoggle: e => e.target.open ? view.open.add(item.id) : view.open.delete(item.id) }, h('summary', {}, item.title), body) : null;
+  return h('article', {},
+    h('div', { class: 'row between muted' }, h('span', {}, meta), h('span', {}, ago(item.pubDate))),
+    details || [h('h3', {}, link(item.link, item.title) || item.title), body],
+    h('div', { class: 'row between' },
+      h('span', { class: 'row' }, link(item.link, 'Open source ↗'), link(item.discussion, 'Discussion')),
+      h('span', { class: 'row' },
+        media && !inSaved && h('button', { type: 'button', 'aria-label': `Delete ${item.title}`, onclick: () => {
+          for (const k of ['curated', 'media', 'savedMedia']) state[k] = state[k].filter(x => x.id !== item.id);
+          save(); render();
+        } }, 'Delete'),
+        h('button', { type: 'button', 'aria-pressed': String(isSaved), onclick: () => toggleSaved(list, item) }, isSaved ? '★ Saved' : '☆ Save'))));
+}
+
+const chips = (box, names, current, choose) => $(box).replaceChildren(...names.map(n =>
+  h('button', { type: 'button', class: 'chip', 'aria-pressed': String(n === current), onclick: () => { choose(n); render(); } }, n)));
+const fill = (box, nodes, empty) => $(box).replaceChildren(...(nodes.length ? nodes : [h('p', { class: 'muted' }, empty)]));
+function platforms(kind, items) {
+  const names = [...new Set(items.flatMap(places))];
+  if (!names.includes(view.platform[kind])) view.platform[kind] = '';
+  chips(`${kind}-platforms`, names, view.platform[kind], n => view.platform[kind] = view.platform[kind] === n ? '' : n);
+}
+
+function render() {
+  const s = state.settings;
+  for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === view.tab));
+  for (const p of document.querySelectorAll('[role=tabpanel]')) p.hidden = p.id !== `panel-${view.tab}`;
+  for (const b of document.querySelectorAll('[data-source]')) b.setAttribute('aria-pressed', String(b.dataset.source === s.source));
+  $('synced').textContent = s.synced ? `Last synced ${ago(s.synced)}` : 'Not synced yet';
+
+  platforms('feed', state.items);
+  const feed = sortItems(state.items.filter(i => recent(i.pubDate) && passes(i, s) && matches(i, $('filter').value) && (!view.platform.feed || places(i).includes(view.platform.feed))), $('sort').value);
+  $('count').textContent = `${feed.length} shown, ${state.items.length - feed.length} filtered`;
+  fill('feed', feed.map(i => card(i, 'savedFeed')), state.items.length ? 'All stories are hidden by filters.' : 'No stories yet. Press Refresh.');
+
+  platforms('media', allMedia());
+  chips('categories', ['All', ...CATEGORIES], view.category, n => view.category = n);
+  fill('media', shownMedia().map(i => card(i, 'savedMedia')), 'Nothing here. Fetch or add an item.');
+
+  chips('saved-filter', ['All', 'Feed', 'Media'], view.saved, n => view.saved = n);
+  fill('saved', [...(view.saved !== 'Media' ? state.savedFeed.map(i => card(i, 'savedFeed', true)) : []),
+    ...(view.saved !== 'Feed' ? state.savedMedia.map(i => card(i, 'savedMedia', true)) : [])], 'No bookmarks yet.');
+
+  fill('rules', state.watchlist.map(w => h('article', {},
+    h('h3', {}, w.label || 'Rule'), h('p', {}, w.query),
+    h('div', { class: 'row' },
+      h('button', { type: 'button', onclick: () => { s.source = 'custom'; s.q = w.query; $('query').value = w.query; view.tab = 'feed'; save(); render(); refreshFeed(); } }, 'Run'),
+      h('button', { type: 'button', onclick: () => { state.watchlist = state.watchlist.filter(x => x.id !== w.id); save(); render(); } }, 'Remove')))), 'No rules yet.');
+
+  $('news-url').textContent = newsUrl(state.watchlist, s.window);
+  const top = state.items[0];
+  $('discord').textContent = JSON.stringify({ username: 'Ripple Bot', content: top ? `**${top.source}:** ${top.title}\n${top.link}` : '{{title}}\n{{link}}' }, null, 2);
+  for (const [tab, n] of [['feed', state.items.length], ['media', allMedia().length], ['watchlist', state.watchlist.length], ['saved', state.savedFeed.length + state.savedMedia.length]]) $(`n-${tab}`).textContent = n;
+}
+
+function syncControls() {
+  const s = state.settings;
+  $('query').value = s.q; $('window').value = s.window; $('noise').value = s.noise.join(', ');
+  $('strict').checked = s.strict; $('english').checked = s.english; $('no-drama').checked = s.noDrama;
+}
+
+function randomPick() {
+  const pool = shownMedia();
+  const i = pool[Math.floor(Math.random() * pool.length)];
+  $('random-body').replaceChildren(...(i ? [h('h3', {}, i.title), h('p', {}, i.summary || i.why || ''), link(i.link, 'Open source ↗') || ''] : [h('p', {}, 'Nothing to pick from yet.')]));
+  if (!$('random-dialog').open) $('random-dialog').showModal();
+}
+
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { view.tab = b.dataset.tab; render(); });
+document.querySelectorAll('[data-source]').forEach(b => b.onclick = () => { state.settings.source = b.dataset.source; save(); render(); refreshFeed(); });
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+$('refresh').onclick = refreshFeed;
+$('search-form').onsubmit = e => {
+  e.preventDefault();
+  Object.assign(state.settings, { source: 'custom', q: $('query').value.trim(), window: $('window').value });
+  save(); refreshFeed();
+};
+$('filter').oninput = $('media-search').oninput = $('sort').onchange = render;
+for (const [id, key] of [['strict', 'strict'], ['english', 'english'], ['no-drama', 'noDrama']]) $(id).onchange = e => {
+  state.settings[key] = e.target.checked; save(); render();
+  if (key === 'strict' && state.settings.source === 'viral-now') refreshFeed();
+};
+$('fetch-media').onclick = e => refreshMedia(e.target, 'all');
+$('fetch-books').onclick = e => refreshMedia(e.target, 'books');
+$('expand').onclick = () => { shownMedia().forEach(i => view.open.add(i.id)); render(); };
+$('collapse').onclick = () => { view.open.clear(); render(); };
+$('random').onclick = $('reroll').onclick = randomPick;
+$('clear-media').onclick = () => { if (twice('clear', 'Press Clear all again to remove all entries. Saved items stay.')) { state.media = []; state.curated = []; save(); render(); } };
+$('add').onclick = () => $('add-dialog').showModal();
+$('add-form').onsubmit = e => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(e.target));
+  state.curated.unshift({ ...data, link: safeUrl(data.link), id: `mine-${Date.now()}`, source: 'Curated', pubDate: new Date().toISOString() });
+  save(); e.target.reset(); $('add-dialog').close(); render();
+};
+$('rule-form').onsubmit = e => {
+  e.preventDefault();
+  const query = $('rule-query').value.trim();
+  if (!query) return;
+  state.watchlist.unshift({ id: `wl-${Date.now()}`, query, label: $('rule-label').value.trim() || 'Saved rule' });
+  e.target.reset(); save(); render();
+};
+$('save-noise').onclick = () => { state.settings.noise = $('noise').value.split(',').map(x => x.trim()).filter(Boolean); save(); render(); toast('Exclusion list saved'); };
+for (const [button, box] of [['copy-url', 'news-url'], ['copy-discord', 'discord']]) $(button).onclick = () =>
+  navigator.clipboard.writeText($(box).textContent).then(() => toast('Copied'), () => toast('Copy failed'));
+const claudeDownloads = window.claude && window.claude.use ? window.claude.use('downloads') : Promise.resolve(null);
+$('export').onclick = async () => {
+  try {
+    const downloads = await claudeDownloads;
+    if (!downloads) throw new Error('unavailable');
+    await downloads.save({ filename: 'ripple-backup.json', data: JSON.stringify(state, null, 2) });
+  } catch { toast('Export was not saved'); }
+};
+$('import').onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    if (file.size > 5e6) throw new Error('File too large');
+    state = sanitize(JSON.parse(await file.text()));
+    save(); syncControls(); render(); toast('Backup imported');
+  } catch { toast('Invalid backup file'); }
+  e.target.value = '';
+};
+$('wipe').onclick = () => { if (twice('wipe', 'Press Erase again to delete all data.')) { try { localStorage.removeItem(KEY); } catch {} state = defaults(); view.open.clear(); syncControls(); render(); } };
+
+$('category-select').append(...CATEGORIES.map(c => h('option', {}, c)));
+syncControls();
+render();
+if (!state.items.length) banner('Press Refresh to search for what is viral now.');
+</script>
+</body>
+</html>
