@@ -182,7 +182,7 @@ const twice = (key, message) => { if (Date.now() - (armed[key] || 0) < 5000) ret
 const banner = message => { $('banner').textContent = message; $('banner').hidden = !message; };
 
 const TOPICS = {
-  'viral-now': 'stories going viral today or yesterday across social media, tech, AI, world news and video',
+  'viral-now': 'stories going viral today or yesterday across social media: reels, short videos, songs and audio clips, plus the news people are talking about most',
   tech: 'the most talked about technology and AI stories of today and yesterday',
   world: 'the biggest world news stories of today and yesterday',
   science: 'the most shared science discoveries of today and yesterday',
@@ -228,7 +228,7 @@ function refreshFeed() {
     banner('');
     const topic = s.source === 'custom' ? `news about: ${s.q} (from ${s.window === '6h' ? 'the last 6 hours' : 'today and yesterday'})` : TOPICS[s.source] || TOPICS['viral-now'];
     banner('Searching the web. This can take a minute.');
-    const items = await search(topic + (s.strict ? '. Only stories reported by more than one outlet or with clear large engagement' : ''), ['Social', 'Tech', 'AI', 'World', 'Science', 'Video'], s.source === 'custom' ? 1 : DAYS);
+    const items = await search(topic + (s.strict ? '. Only stories reported by more than one outlet or with clear large engagement' : ''), ['Social', 'Tech', 'AI', 'World', 'Science', 'Video', 'Reels', 'Audio'], s.source === 'custom' ? 1 : DAYS);
     if (id !== feedRequest) return;
     state.items = items; s.synced = new Date().toISOString(); save(); banner('');
   });
@@ -243,7 +243,7 @@ function refreshMedia(button, kind) {
       ['songs, music, audio clips and podcasts trending today or yesterday', ['Audio']],
       ['books, movies, short films, webcomics, games, AI tools and indie builds widely shared today or yesterday', CATEGORIES.filter(c => !['Reels & Shorts', 'Videos', 'Audio'].includes(c))]
     ];
-    const results = await Promise.allSettled(groups.map(g => search(...g)));
+    const results = await Promise.allSettled(groups.map(g => search(g[0] + '. Only what people are actually talking about, with clear large engagement or coverage by more than one outlet', g[1])));
     const fresh = results.flatMap(r => r.value || []);
     const failed = results.find(r => r.status === 'rejected');
     if (!fresh.length) throw failed.reason;
