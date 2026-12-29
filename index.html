@@ -50,7 +50,7 @@ dialog::backdrop { background: #000a; }
 <main>
 <p id="banner" role="alert" hidden></p>
 <section id="panel-feed" role="tabpanel">
-<div class="row"><button type="button" class="chip" data-source="viral-now">Viral Now</button><button type="button" class="chip" data-source="tech">Tech & AI</button><button type="button" class="chip" data-source="world">World</button><button type="button" class="chip" data-source="science">Science</button><button type="button" class="chip" data-source="entertainment">Entertainment</button></div>
+<div class="row"><button type="button" class="chip" data-source="viral-now">Viral Now</button><small>Wikipedia lookup spikes and Hacker News discussion</small></div>
 <form id="search-form" class="row"><input id="query" aria-label="Search words" placeholder="Search words"><select id="window" aria-label="Time window"><option>6h</option><option selected>1d</option></select><button>Run custom</button></form>
 <div class="row"><input id="filter" aria-label="Filter stories" placeholder="Filter stories"><select id="sort" aria-label="Sort"><option value="score">Signal strength</option><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="source">Source</option></select>
 <label><input type="checkbox" id="strict"> Strict mode</label><label><input type="checkbox" id="english"> English only</label><label><input type="checkbox" id="no-drama"> No drama</label><small id="count"></small></div>
@@ -71,7 +71,7 @@ dialog::backdrop { background: #000a; }
 <h2>Google News RSS URL</h2><pre id="news-url"></pre><button type="button" id="copy-url">Copy URL</button>
 <h2>Discord webhook payload</h2><pre id="discord"></pre><button type="button" id="copy-discord">Copy JSON</button>
 <h2>Backup</h2><div class="row"><button type="button" id="export">Export JSON</button><label>Import JSON <input type="file" id="import" accept="application/json"></label></div>
-<h2>Sources</h2><p>Live RSS and API feeds, plus optional Claude web search when available.</p>
+<h2>Sources</h2><p>Viral Wikipedia/Hacker News signals and Show HN; optional Claude search and explicit custom/books feeds.</p>
 <button type="button" id="wipe">Erase all data</button>
 </section>
 </main>
@@ -182,13 +182,6 @@ const armed = {};
 const twice = (key, message) => { if (Date.now() - (armed[key] || 0) < 5000) return true; armed[key] = Date.now(); toast(message); return false; };
 const banner = message => { $('banner').textContent = message; $('banner').hidden = !message; };
 
-const TOPICS = {
-  'viral-now': 'stories going viral today or yesterday across social media, tech, AI, world news and video',
-  tech: 'the most talked about technology and AI stories of today and yesterday',
-  world: 'the biggest world news stories of today and yesterday',
-  science: 'the most shared science discoveries of today and yesterday',
-  entertainment: 'entertainment going viral today or yesterday: videos, reels, movies, music'
-};
 const since = () => new Date(Date.now() - 864e5).toLocaleDateString('en-CA');
 const recent = date => String(date || '').slice(0, 10) >= since();
 const claudeSample = window.claude && window.claude.use ? window.claude.use('sample') : Promise.resolve(null);
@@ -213,16 +206,6 @@ async function search(topic, categories) {
   return items;
 }
 
-const FEED_PRESETS = {
-  world: [{ url: 'https://feeds.bbci.co.uk/news/world/rss.xml', badge: 'BBC World', category: 'World' }],
-  tech: [
-    { url: 'https://techcrunch.com/feed/', badge: 'TechCrunch', category: 'Tech' },
-    { url: 'https://feeds.arstechnica.com/arstechnica/index', badge: 'Ars Technica', category: 'Tech' },
-    { url: 'https://www.theverge.com/rss/index.xml', badge: 'The Verge', category: 'Tech' }
-  ],
-  science: [{ url: 'https://www.sciencedaily.com/rss/top/science.xml', badge: 'ScienceDaily', category: 'Science' }]
-};
-const OPEN_CULTURE_RSS = 'https://www.openculture.com/feed';
 const OPEN_LIBRARY_API = 'https://openlibrary.org/search.json?q=trending&sort=new&limit=10&fields=key,title,author_name,first_publish_year,subject,cover_i';
 const WIKI_EVERGREEN_EXCLUDE = /^(Main_Page|Special:|Wikipedia:|Portal:|File:|Help:|Template:|Category:|List_of_|Deaths_in_|Index_of_|Outline_of_|YouTube|Google|ChatGPT|Facebook|Instagram|Twitter|Reddit|Amazon|Netflix|TikTok|Microsoft|Apple|United_States|India|United_Kingdom|China|Russia|Japan|London|New_York_City|Los_Angeles|Paris|Tokyo|\d{4}|\d{4}_in_|January|February|March|April|May|June|July|August|September|October|November|December)/i;
 
@@ -463,11 +446,6 @@ async function fetchShowHn() {
   return items;
 }
 
-async function fetchOpenCulture() {
-  const items = await fetchRssPreset({ url: OPEN_CULTURE_RSS, badge: 'Open Culture', category: 'Movies' });
-  return items.map(item => ({ ...item, category: guessMediaCategory(item.title, 'Movies'), why: buildDiscoverViralReasoning(guessMediaCategory(item.title, 'Movies'), item.source, 0) }));
-}
-
 async function claudeSearchAvailable() {
   try {
     const sample = await claudeSample;
@@ -491,31 +469,22 @@ async function loadFeed(source, settings) {
     const url = /^https?:\/\//i.test(query) ? query : `https://news.google.com/rss/search?q=${encodeURIComponent(`${query} when:${settings.window}`)}&hl=en-US&gl=US&ceid=US:en`;
     return fetchRssPreset({ url, badge: 'Custom Feed', category: 'News' });
   }
-  if (source === 'viral-now') {
-    const results = await Promise.allSettled([fetchViralNow(settings), fetchHackerNewsTop()]);
-    const items = dedupeItems(results.flatMap(result => result.status === 'fulfilled' ? result.value : []));
-    if (!items.length) throwNoItems(results);
-    return items;
-  }
-  if (source === 'entertainment') {
-    const jobs = [fetchOpenCulture()];
-    if (await claudeSearchAvailable()) jobs.push(search(TOPICS.entertainment, ['Reels & Shorts', 'Audio', 'Movies', 'Videos']));
-    const results = await Promise.allSettled(jobs);
-    const items = dedupeItems(results.flatMap(result => result.status === 'fulfilled' ? result.value : []));
-    if (!items.length) throwNoItems(results);
-    return items;
-  }
-  const presets = FEED_PRESETS[source] || FEED_PRESETS.world;
-  const jobs = presets.map(preset => fetchRssPreset(preset));
-  if (source === 'tech') jobs.push(fetchHackerNewsTop());
-  const results = await Promise.allSettled(jobs);
+  const results = await Promise.allSettled([fetchViralNow(settings), fetchHackerNewsTop()]);
   const items = dedupeItems(results.flatMap(result => result.status === 'fulfilled' ? result.value : []));
   if (!items.length) throwNoItems(results);
   return items;
 }
 
-async function loadMedia(kind) {
-  const jobs = kind === 'books' ? [fetchOpenLibraryBooks()] : [fetchOpenLibraryBooks(), fetchShowHn(), fetchOpenCulture()];
+async function fetchViralMedia(settings) {
+  const items = await fetchViralNow(settings);
+  return items.map(item => ({
+    ...item,
+    category: guessMediaCategory(item.title, item.source.includes('HN') ? 'Builds' : 'Videos')
+  }));
+}
+
+async function loadMedia(kind, settings = state.settings) {
+  const jobs = kind === 'books' ? [fetchOpenLibraryBooks()] : [fetchShowHn(), fetchViralMedia(settings)];
   if (await claudeSearchAvailable()) {
     jobs.push(search(kind === 'books' ? 'books people are talking about today or yesterday' : 'videos, reels, books, songs, podcasts, movies, short films, webcomics, games, AI tools and indie builds widely shared today or yesterday', kind === 'books' ? ['Books'] : CATEGORIES));
   }
