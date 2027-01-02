@@ -1498,5 +1498,53 @@
       });
     })();
   </script>
+  <style>
+    #xbar { position: fixed; right: 12px; bottom: 12px; z-index: 40; display: flex; gap: 8px; }
+    #xbar button, .xshare { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 10px; padding: 6px 10px; font-size: 12px; cursor: pointer; }
+    .xshare { align-self: flex-start; }
+    body.xopen .line-clamp-3 { display: block; -webkit-line-clamp: unset; overflow: visible; }
+  </style>
+  <div id="xbar"><button type="button" id="xrand">Random pick</button><button type="button" id="xexp">Expand all</button></div>
+  <script>
+    (() => {
+        const boxes = ['feed-container', 'media-container', 'saved-container']
+          .map(id => document.getElementById(id)).filter(Boolean);
+        const addShareButtons = () => boxes.forEach(box => box.querySelectorAll('article:not([data-x])').forEach(article => {
+          article.dataset.x = 'true';
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'xshare';
+          button.textContent = 'Share';
+          button.onclick = async () => {
+            const title = article.querySelector('h2,h3,h4')?.textContent.trim() || document.title;
+            const url = article.querySelector('a[href^="http"]')?.href || '';
+            try {
+              if (navigator.share) await navigator.share({ title, url });
+              else {
+                await navigator.clipboard.writeText(`${title} ${url}`.trim());
+                button.textContent = 'Copied';
+              }
+            } catch (error) {
+              if (error.name !== 'AbortError') button.textContent = 'Could not share';
+            }
+          };
+          article.appendChild(button);
+        }));
+        boxes.forEach(box => new MutationObserver(addShareButtons).observe(box, { childList: true, subtree: true }));
+        addShareButtons();
+
+        document.getElementById('xrand').onclick = () => {
+          const visible = boxes.flatMap(box => [...box.querySelectorAll('article')]).filter(article => article.offsetParent);
+          const article = visible[Math.floor(Math.random() * visible.length)];
+          if (!article) return;
+          article.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          article.style.outline = '3px solid #f59e0b';
+          setTimeout(() => article.style.outline = '', 2500);
+        };
+        document.getElementById('xexp').onclick = event => {
+          event.target.textContent = document.body.classList.toggle('xopen') ? 'Collapse all' : 'Expand all';
+        };
+    })();
+  </script>
 </body>
 </html>
